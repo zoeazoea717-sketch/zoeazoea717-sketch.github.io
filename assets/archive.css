@@ -471,6 +471,7 @@
   }
   @media(max-width:580px) {
     #zoea-archive header { min-height:54px; }
+    #zoea-archive[data-file-open]:lang(en) header { flex-wrap:wrap; }
     #zoea-archive .archive-portals { margin-inline:auto 6px; gap:0; }
     #zoea-archive main { min-height:max(390px,calc(100svh - 54px)); padding-bottom:12px; }
     #zoea-archive .intro { gap:7px; }

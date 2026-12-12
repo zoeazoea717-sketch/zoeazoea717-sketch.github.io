@@ -7,11 +7,11 @@
   <title>ZOEA</title>
   <link rel="stylesheet" href="./assets/site.css?v=art-polish-1">
   <link rel="stylesheet" href="./assets/home.css?v=art-polish-2">
-  <link rel="stylesheet" href="./assets/archive.css?v=shellex-layout-3">
+  <link rel="stylesheet" href="./assets/archive.css?v=film-scan-301-nav">
   <link rel="stylesheet" href="./assets/private-archive.css?v=public-dragon-girl-1">
   <link rel="stylesheet" href="./assets/private-entry.css?v=art-polish-1">
   <link rel="stylesheet" href="./assets/popup.css?v=art-polish-1">
-  <script defer src="./assets/language.js?v=film-scan-301"></script>
+  <script defer src="./assets/language.js?v=film-scan-301-netdisk"></script>
   <script defer src="./assets/motion.js?v=art-polish-3"></script>
   <script defer src="./assets/shell.js?v=art-polish-2"></script>
   <script defer src="./assets/terrain.js?v=dossier-sections-1"></script>
@@ -171,7 +171,7 @@
             <div class="file-divider" aria-hidden="true"></div>
             <div class="file-description">
               <h3 data-file-text data-i18n="fileDescription">介绍</h3>
-              <p data-file-text data-i18n="filmScanIntro">在 Photoshop 里把一整卷翻拍的 135 黑白负片转成正片。选定卷文件夹，再从柔和、标准、浓郁三种影调中任选一种。插件会逐张调平、裁去片夹边缘并自动定标。</p>
+              <p data-file-text data-i18n="filmScanIntro">用 Photoshop 将相机翻拍的 135 黑白负片整卷转正。选好文件夹和影调（柔和、标准或浓郁），点「开始处理整卷」。插件会逐张校准黑白场，识别到片夹边缘时自动调平、裁切。</p>
               <section class="asset-example" aria-labelledby="film-example-title" data-viewer-key="filmViewer" data-viewer-title="黑白实拍对照">
                 <h3 id="film-example-title" data-file-text data-i18n="filmExample">实拍对照</h3>
                 <div class="preview-pair">
@@ -191,17 +191,17 @@
                   </figure>
                 </div>
               </section>
-              <p data-file-text data-i18n="filmScanOutput">支持 RAW 和 JPEG，同名时优先处理 RAW。可导出普通 JPEG、带胶片边框的 JPEG 和整卷预览，或保留分层 PSD，逐张微调影调曲线。</p>
-              <p data-file-text data-i18n="filmScanUpdate">3.0.1 让胶卷型号和预览配色在窄面板中自动分行，并在 roll.json 里记录 Photoshop 版本。</p>
-              <p data-file-text data-i18n="filmScanInstall">两平台共用一个 ZIP。先退出 Photoshop 并解压。Windows 用户运行 Install.bat，Mac 用户将 FilmScanHelper 文件夹复制到 Photoshop 安装目录下的 Plug-ins。完成后重开 Photoshop。</p>
-              <p data-file-text data-i18n="filmScanFeedback">升级前请将旧插件移出 Plug-ins 并备份。重复处理会覆盖同名输出，请另存精修文件。如遇问题，欢迎通过顶部社交平台私信反馈。</p>
+              <p data-file-text data-i18n="filmScanOutput">支持 RAW 和 JPEG，同名时只处理 RAW。每张照片都会导出 JPEG。开启「胶片画框及整卷预览」还会生成带框 JPEG 和整卷预览图，预览最多收录 42 张。想逐张精修，可以同时导出分层 PSD，保留可编辑的影调曲线。</p>
+              <p data-file-text data-i18n="filmScanUpdate">v3.0.1 修复了窄面板中胶卷型号显示不全、预览底色文字换行的问题。每卷的 roll.json 也会记录 Photoshop 版本，方便排查问题。</p>
+              <p data-file-text data-i18n="filmScanInstall">Windows 和 macOS 共用一个 ZIP。退出 Photoshop 并解压。升级时，先把旧插件移出 Plug-ins 备份。Windows 双击 Install.bat，Mac 将 FilmScanHelper 文件夹复制到 Photoshop 安装目录下的 Plug-ins。重启后，从「增效工具」打开插件。</p>
+              <p data-file-text data-i18n="filmScanFeedback">再次处理同一卷会覆盖同名输出，请先另存精修文件。如遇问题，欢迎通过页首的社交平台私信反馈。</p>
             </div>
           </div>
           <footer class="file-actions">
             <a class="file-action" href="#projects/tools" data-file-text data-i18n="backToTools">返回工具</a>
             <div class="file-download-group">
               <a class="file-action file-download" href="./downloads/film-scan-helper-v3.0.1.zip" download="胶片翻拍助手_v3.0.1.zip" data-file-text data-i18n="filmScanDownload">下载 v3.0.1 · ZIP</a>
-              <a class="file-action file-download" href="https://pan.baidu.com/s/18eSC9hPTVwgxGwuUalPRXA?pwd=8kpc" target="_blank" rel="noopener noreferrer" data-file-text data-i18n="filmScanBaidu">旧版网盘 · 提取码 8kpc</a>
+              <a class="file-action file-download" href="https://pan.baidu.com/s/18eSC9hPTVwgxGwuUalPRXA?pwd=8kpc" target="_blank" rel="noopener noreferrer" data-file-text data-i18n="filmScanBaidu">百度网盘 · 提取码 8kpc</a>
             </div>
           </footer>
         </article>
