@@ -132,7 +132,7 @@
     filmScanFeedback: 'Running the same roll again overwrites matching outputs. Save retouched files separately. Send feedback via the social links above.',
     filmScanWin: 'Windows v3.0.0',
     filmScanMac: 'Mac v2.6.3',
-    filmScanBaiduLegacy: 'Baidu · v2.6 (older)',
+    filmScanBaidu: 'Baidu · Code 8kpc',
     backToPlugins: 'Back to Plugins',
     gwentFinder: 'Gwent Finder',
     gwentVersion: 'v3.0-beta (offline)',
