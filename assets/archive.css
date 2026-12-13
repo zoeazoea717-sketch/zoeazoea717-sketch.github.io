@@ -78,6 +78,11 @@
     white-space:nowrap;
   }
   #zoea-archive.crt-ready h1 { color:transparent; }
+  #zoea-archive[data-file-open] h1 {
+    max-width:100%; white-space:normal; text-wrap:balance; overflow-wrap:anywhere;
+    font-size:min(calc(clamp(28px,4.5vw,56px) * var(--crt-text-scale)),8vw);
+  }
+  #zoea-archive[data-file-open] h1:lang(en) { font-size:min(calc(clamp(26px,4.25vw,54px) * var(--crt-text-scale)),6.4vw); }
   #zoea-archive .display {
     position:fixed; inset:0 0 auto; height:100dvh; z-index:-1; pointer-events:none;
   }
@@ -126,7 +131,7 @@
   #zoea-archive .tool-directory h2 { margin:0; font-size:calc(1.2 * var(--archive-menu-size,1.15em)); }
   #zoea-archive .tool-disclosure {
     display:block; width:100%; min-height:52.8px; padding:0 clamp(6.6px,1.2vw,12px);
-    cursor:pointer; text-align:left; background:#d28e521e;
+    cursor:pointer; text-align:left; background:var(--crt-bar);
   }
   #zoea-archive .tool-directory .file-grid {
     margin-top:0; padding-block:clamp(5px,.84vw,11px); border-top:1px solid #d28e5270;
@@ -141,61 +146,86 @@
     width:100%;
     margin-top:clamp(8px,1.8vw,22px);
   }
+  /* Like a desktop file, the caption stays on the shelf as the disk tilts. */
   #zoea-archive .file-tile {
     --tile-scale:var(--archive-tile-scale,1);
-    width:min(100%,calc(146px * var(--tile-scale)));
-    min-height:calc(116px * var(--tile-scale));
-    display:grid;
-    grid-template-columns:minmax(0,1fr);
-    grid-template-rows:calc(68px * var(--tile-scale)) auto;
-    justify-items:center;
-    align-content:start;
-    gap:calc(8px * var(--tile-scale));
-    padding:calc(8px * var(--tile-scale)) calc(5px * var(--tile-scale));
-    border:1px solid transparent;
-    text-align:center;
-    cursor:pointer;
+    position:relative; container-type:inline-size;
+    width:min(91%,calc(72px + 36px * var(--tile-scale)));
+    align-self:start; min-width:0;
+    display:grid; grid-template-columns:minmax(0,1fr); justify-items:center;
+    gap:11px; text-align:center; cursor:pointer; text-decoration:none;
   }
-  #zoea-archive .file-name {
-    max-width:100%; overflow-wrap:anywhere;
-    font-size:calc(clamp(14px,1.55vw,16px) * max(var(--crt-text-scale),var(--tile-scale)));
-    font-weight:700;
+  #zoea-archive .disk-face {
+    position:relative; isolation:isolate; width:100%; min-width:0;
+    display:grid; grid-template-columns:minmax(0,1fr); justify-items:center;
+  }
+  #zoea-archive .file-tile .disk-face { padding-block:21cqw 5cqw; }
+  #zoea-archive .disk-brief {
+    display:grid; align-content:center; justify-items:center; width:86%;
+    min-height:32cqw; padding-top:.7cqw; text-align:center; text-wrap:balance;
+    color:#dab183; font-size:clamp(12px,10.8cqw,16px); line-height:1.2;
+  }
+  #zoea-archive .disk-brief > span { max-width:100%; }
+  #zoea-archive .disk-brief > span:first-child { font-weight:700; color:#ffd699; }
+  #zoea-archive :is(.file-name,.dossier-card-name) {
+    display:block; text-align:center; text-wrap:balance; overflow-wrap:anywhere;
+    font-weight:700; line-height:1.3; color:#ffda99;
+  }
+  #zoea-archive .file-name { font-size:clamp(13px,12.1cqw,18px); width:104%; }
+  #zoea-archive :is(.file-tile,.dossier-card-open):is(:hover,:focus-visible) :is(.file-name,.dossier-card-name) {
+    color:#ffedc4; text-shadow:0 0 6px #ffad5166;
+  }
+  #zoea-archive.crt-live-ready :is(.file-tile,.dossier-card-open) :is(.file-name,.dossier-card-name) { text-shadow:none; }
+  #zoea-archive .disk-fallback {
+    position:absolute; inset:0; width:100%; height:100%;
+    pointer-events:none; z-index:-1;
   }
   #zoea-archive .file-icon {
     width:68px; height:68px;
     filter:invert(.20) sepia(.67) saturate(2.5) drop-shadow(0 0 4px #ed9a5890);
   }
-  #zoea-archive .file-tile .file-icon { width:calc(68px * var(--tile-scale)); height:calc(68px * var(--tile-scale)); }
+  #zoea-archive .file-tile .file-icon { width:47cqw; height:47cqw; }
   #zoea-archive.crt-ready.crt-live-ready .file-icon { opacity:0; }
   #zoea-archive:not(.crt-live-ready) .file-tile:is(:hover,:focus-visible) { border-color:#d28e5270; }
   #zoea-archive .file-properties {
     display:grid;
     grid-template-rows:auto minmax(min-content,1fr) auto;
     width:100%;
-    margin-top:clamp(8px,1.8vw,22px);
+    margin-top:clamp(5px,.8vw,12px);
     border:1px solid #d28e5270;
-    font-size:calc(clamp(14px,1.55vw,20px) * var(--crt-text-scale));
+    font-size:calc(clamp(16px,1.26vw,18px) * var(--crt-text-scale));
   }
   #zoea-archive .file-bar {
     margin:0;
-    padding:6px clamp(11px,2vw,20px);
-    border-bottom:1px solid #d28e5270;
-    background:#d28e521e;
-    font-size:calc(14px * var(--crt-text-scale));
+    padding:8px clamp(11px,2vw,20px);
+    border-bottom:1px solid #d28e5260;
+    background:var(--crt-bar);
+    font-size:calc(16px * var(--crt-text-scale));
+  }
+  #zoea-archive .file-properties .file-bar {
+    display:flex; flex-wrap:wrap; align-items:baseline;
+    gap:2px 12px; min-height:42px;
+  }
+  #zoea-archive .file-stamp {
+    font:700 14px/1.4 var(--terminal-font); letter-spacing:.04em; color:#f5bc7d;
+  }
+  #zoea-archive .file-spec {
+    margin-inline-start:auto; color:var(--dim); font:500 calc(13px * var(--crt-text-scale))/1.5 var(--terminal-font);
+    overflow-wrap:anywhere;
   }
   #zoea-archive .file-body {
     display:grid;
     grid-template-columns:minmax(0,1fr);
     align-content:start;
     gap:clamp(13px,2.3vw,24px);
-    padding:clamp(11px,2vw,28px);
+    padding:clamp(12px,1.55vw,26px);
   }
   #zoea-archive .file-summary {
     display:grid; grid-template-columns:minmax(0,1fr);
     align-content:start; gap:clamp(14px,2.2vw,32px);
   }
   #zoea-archive .file-art {
-    width:min(72%,228px,32svh); height:auto; aspect-ratio:1; justify-self:center;
+    width:min(55%,178px,23svh); height:auto; aspect-ratio:1; justify-self:center;
   }
   #zoea-archive .file-divider { min-height:1px; background:#d28e5270; }
   #zoea-archive.crt-ready.crt-live-ready .file-divider { background:none; }
@@ -203,10 +233,12 @@
     display:grid; grid-template-columns:auto minmax(0,1fr);
     align-items:start; gap:5px clamp(8px,2vw,22px); margin:0;
   }
-  #zoea-archive .file-summary dt { color:var(--dim); }
+  #zoea-archive .file-summary dt { color:var(--dim); font-size:.88em; padding-block:.12em; }
   #zoea-archive .file-summary dd { margin:0; overflow-wrap:anywhere; }
   #zoea-archive .file-description h3 { margin:0 0 5px; font-size:inherit; }
-  #zoea-archive .file-description p { margin:0; color:#ddba8c; text-align:justify; }
+  #zoea-archive .file-description p { margin:0; color:#ddba8c; text-align:justify; line-height:1.68; }
+  #zoea-archive .file-description > h3:has(+ .file-source) { display:inline-block; margin-inline-end:1.2em; }
+  #zoea-archive .file-source { font-size:.88em; }
   #zoea-archive .file-description p+p { margin-top:.65em; }
   #zoea-archive .asset-example {
     container-type:inline-size;
@@ -219,7 +251,7 @@
   #zoea-archive .preview-pair figure { display:grid; align-content:start; gap:.3em; margin:0; }
   #zoea-archive .preview-thumb {
     position:relative; display:block; width:100%; aspect-ratio:3/2; overflow:hidden;
-    isolation:isolate; background:#ffbc79; border:1px solid #b88050; cursor:zoom-in;
+    isolation:isolate; background:#ffbc79; border:1px solid #b880509e; cursor:zoom-in;
   }
   #zoea-archive .preview-thumb img {
     position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:contain;
@@ -241,20 +273,25 @@
     border-color:#ffe0b1; color:#fff2cf; background:#241206e6;
     text-shadow:0 0 6px #ffb56b;
   }
-  #zoea-archive .preview-pair figcaption { font-size:.84em; }
+  #zoea-archive .preview-pair figcaption { font-size:max(14px,.86em); color:var(--dim); line-height:1.55; }
   #zoea-archive.crt-live-ready .asset-example { border-color:transparent; }
   @container (min-width:341px) {
     /* The 8:5 overview and square inspector share the same image height. */
     #zoea-archive [data-file-id="shellex-studio"] .preview-pair {
       grid-template-columns:minmax(0,8fr) minmax(0,5fr);
     }
+    /* Draw the rim inside the image so it takes no pixels from the 8:5 ratio. */
+    #zoea-archive [data-file-id="shellex-studio"] .preview-thumb { border-width:0; }
+    #zoea-archive [data-file-id="shellex-studio"] .preview-thumb::after {
+      border:1px solid; border-color:inherit;
+    }
   }
   @container (max-width:340px) {
     #zoea-archive .preview-pair { grid-template-columns:1fr; }
   }
   #asset-viewer {
-    width:min(92vw,158dvh,1800px); max-width:calc(100% - 16px); max-height:none;
-    --preview-distance:max(900px,105vw); --rest-x:1.4deg; --rest-y:-3deg;
+    width:min(94vw,136dvh,1650px); max-width:calc(100% - 16px); max-height:none;
+    --preview-distance:max(1450px,150vw); --rest-x:.3deg; --rest-y:-.6deg;
   }
   #zoea-archive #asset-viewer::backdrop {
     -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);
@@ -266,7 +303,7 @@
   #asset-viewer .asset-screen {
     /* Keep the outer rim inside the displacement map, even at the widest point of the bow. */
     padding:min(1%, 1dvh) 1%;
-    filter:url(#preview-screen-curve);
+    /* bindDossierCurve projects this window and its controls together. */
   }
   .preview-filter { position:absolute; pointer-events:none; }
   @media (max-width:640px), (pointer:coarse) {
@@ -280,9 +317,9 @@
     font-size:clamp(15px,1.4vw,22px); overflow-wrap:anywhere;
   }
   #asset-viewer .asset-viewport {
-    position:relative; height:min(66dvh,57vw); min-width:0; overflow:hidden;
-    margin:clamp(6px,1vmin,12px);
-    border:1px solid #b88050; background:#100d0a;
+    position:relative; height:min(69dvh,calc(87vw / var(--photo-ratio,1.6))); min-width:0; overflow:hidden;
+    margin:clamp(6px,1vmin,12px) 0 0;
+    border:1px solid #b8805080; background:#0e0906;
   }
   #asset-viewer .asset-viewport img {
     display:block; width:100%; height:100%; object-fit:contain;
@@ -332,7 +369,8 @@
     display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center;
     gap:8px; margin-inline-start:auto;
   }
-  #zoea-archive .file-download { border-color:#edab70a0; }
+  #zoea-archive .file-download { border-color:#edab70bd; color:var(--pale); }
+  #zoea-archive:not(.crt-live-ready) .file-download { background:#d28e5212; }
   #zoea-archive .file-action:hover { color:#fff0c3; }
   #zoea-archive.crt-ready.crt-live-ready :is(.file-properties,.file-bar,.file-actions,.file-action) {
     border-color:transparent; background:none;
@@ -341,12 +379,15 @@
     display:grid; grid-template-columns:minmax(0,1fr);
     gap:clamp(18px,2.4vw,30px); width:100%;
   }
-  #zoea-archive .about-content { margin-top:clamp(7px,1.6vw,24px); }
+  #zoea-archive .about-content { margin-top:clamp(9px,1.65vw,24px); gap:clamp(12px,2.2vh,24px); }
+  #zoea-archive .about-copy { gap:clamp(22px,3.1vh,36px); }
+  #zoea-archive .about-copy p { max-inline-size:50em; }
+  #zoea-archive .about-copy p:lang(en) { max-inline-size:80ch; }
   #zoea-archive .about-content h2 {
     margin:0 0 8px; color:var(--pale); font-size:calc(clamp(17px,2vw,23px) * var(--crt-text-scale)); line-height:1.4;
   }
   #zoea-archive .about-content p {
-    margin:0; color:#ddba8c; font-size:calc(clamp(14px,1.35vw,17px) * var(--crt-text-scale)); line-height:1.75;
+    margin:0; color:#ddba8c; font-size:calc(clamp(16px,1.35vw,18px) * var(--crt-text-scale)); line-height:1.85;
     text-wrap:pretty;
   }
   #zoea-archive .about-contacts { display:flex; justify-content:center; flex-wrap:wrap; gap:8px 18px; }
@@ -377,7 +418,7 @@
   }
   #zoea-qq .qq-caption {
     color:#dca876;
-    font-size:clamp(11px,1.05vw,13px);
+    font-size:clamp(12px,1.05vw,14px);
     letter-spacing:.06em;
     text-align:center;
   }
@@ -402,6 +443,9 @@
       repeating-linear-gradient(0deg,currentColor 0 1px,transparent 1px 3px);
     clip-path:polygon(0 10%,10% 0,50% 40%,90% 0,100% 10%,60% 50%,100% 90%,90% 100%,50% 60%,10% 100%,0 90%,40% 50%);
     filter:drop-shadow(0 0 3px #ef8b4c);
+  }
+  #zoea-archive .preview-close:is(:hover,:focus-visible) span {
+    color:#ffedc2; filter:drop-shadow(0 0 4px #ffa55e);
   }
   #zoea-archive .qq-code {
     /* This QR image spans 37 modules including the quiet zone. */
@@ -450,7 +494,12 @@
     from { background-position:-30% 0; opacity:.8; }
     to { background-position:135% 0; opacity:0; }
   }
-  @media(min-width:1120px) {
+  /* Keep a small machine drawing next to the specs on tablets. */
+  @media(min-width:570px) and (max-width:1039px) {
+    #zoea-archive .file-summary { grid-template-columns:minmax(0,1fr) min(23vw,176px); align-items:center; gap:16px; }
+    #zoea-archive .file-art { width:100%; }
+  }
+  @media(min-width:1040px) {
     #zoea-archive .file-body {
       grid-template-columns:minmax(0,1fr) 1px minmax(0,1.8fr);
       align-content:stretch;
@@ -460,13 +509,13 @@
     #zoea-archive .file-divider { align-self:stretch; }
     #zoea-archive .file-art { width:min(86%,500px,40svh); }
     #zoea-archive .file-description { max-inline-size:80ch; }
-    #zoea-archive [data-file-id="shellex-studio"] .file-summary {
+    #zoea-archive .file-summary {
       align-self:stretch;
       grid-template-rows:auto 1fr;
       align-content:stretch;
       row-gap:0;
     }
-    #zoea-archive [data-file-id="shellex-studio"] .file-art { place-self:center; }
+    #zoea-archive .file-art { place-self:center; }
     #zoea-archive [data-file-id="shellex-studio"] .file-description { max-inline-size:none; }
   }
   @media(max-width:580px) {
@@ -479,24 +528,51 @@
     #zoea-archive .list { gap:9px; }
     #zoea-archive nav button { padding-inline:5px; }
   }
+  @media(max-width:460px) {
+    #zoea-archive:lang(en) header { flex-wrap:wrap; padding-inline:max(52px,calc(var(--mute-inset) + 41px)) max(10px,env(safe-area-inset-right)); }
+    #zoea-archive:lang(en) header .crt-mute { top:0; }
+    #zoea-archive:lang(en) header nav:last-child { flex-basis:100%; justify-content:flex-end; }
+    #zoea-archive:lang(en) main { min-height:max(390px,calc(100svh - 88px)); }
+  }
   @media(max-width:380px) {
     #zoea-archive header { flex-wrap:wrap; padding-inline: max(52px,calc(var(--mute-inset) + 41px)) max(10px,env(safe-area-inset-right)); }
     #zoea-archive header .crt-mute { top:0; }
     #zoea-archive .archive-portals a { width:29px; }
-    #zoea-archive header nav:last-child { margin-left:auto; }
+    #zoea-archive header nav:last-child { flex-basis:100%; justify-content:flex-end; }
+    #zoea-archive main { min-height:max(390px,calc(100svh - 88px)); }
   }
-  @container tool-directory (min-width:240px) {
+  @media(max-width:580px) {
+    #zoea-archive .file-tile { width:min(92%,102px); }
+  }
+  @container tool-directory (min-width:224px) {
     #zoea-archive .file-grid { --file-columns:2; }
   }
-  @container tool-directory (min-width:520px) {
+  @container tool-directory (min-width:340px) {
+    #zoea-archive .file-grid { --file-columns:3; }
+  }
+  @container tool-directory (min-width:480px) {
     #zoea-archive .file-grid { --file-columns:4; }
   }
-  @container tool-directory (min-width:1080px) {
+  @container tool-directory (min-width:720px) {
+    #zoea-archive .file-grid { --file-columns:6; }
+  }
+  @container tool-directory (min-width:1000px) {
     #zoea-archive .file-grid { --file-columns:8; }
   }
-  @media(max-width:420px) {
-    #zoea-archive .file-summary dl { grid-template-columns:minmax(0,1fr); gap:2px; }
-    #zoea-archive .file-summary dd:not(:last-child) { margin-bottom:4px; }
+  @media(max-width:569px) {
+    #zoea-archive .file-bar { padding:7px 10px; }
+    #zoea-archive .file-stamp { font-size:12px; }
+    #zoea-archive .file-properties .file-bar { gap:3px 8px; font-size:15px; align-content:center; }
+    #zoea-archive .file-spec { font-size:12px; }
+    #zoea-archive .file-summary dl { grid-template-columns:minmax(0,1fr); gap:1px; }
+    #zoea-archive .file-summary { gap:6px; }
+    #zoea-archive .file-summary dd:not(:last-child) { margin-bottom:5px; }
+    #zoea-archive .file-art { width:min(43%,132px); }
+    #zoea-archive .file-summary dd { font-size:15px; }
+    #zoea-archive .file-summary dt { font-size:13px; }
+    #zoea-archive .file-actions { display:grid; grid-template-columns:minmax(0,1fr); }
+    #zoea-archive .file-download-group { display:grid; width:100%; grid-template-columns:minmax(0,1fr); }
+    #zoea-archive .file-action { justify-items:center; text-align:center; }
     #zoea-archive .file-description p:lang(en) { text-align:start; }
   }
   @media(min-width:1440px) {

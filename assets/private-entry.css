@@ -39,7 +39,7 @@
   border: 1px solid #ba81539e;
   box-shadow: inset 0 0 12px #ae682422, 0 0 8px #b577383b;
 }
-#dossier-entry .entry-sheet::after, #dossier-lightbox .dossier-plane::after,
+#dossier-reader .dossier-plane::after, #dossier-entry .entry-sheet::after,
 #dossier-zoom .dossier-inspector-frame::after, #asset-viewer .asset-plane::after, #zoea-qq .qq-plane::after {
   content: "";
   position: absolute;
@@ -49,10 +49,7 @@
   clip-path: polygon(0 0,9% 0,9% 1%,91% 1%,91% 0,100% 0,100% 13%,99.4% 13%,99.4% 87%,100% 87%,100% 100%,91% 100%,91% 99%,9% 99%,9% 100%,0 100%,0 87%,.6% 87%,.6% 13%,0 13%);
 }
 #zoea-archive #dossier-entry .access-error .file-bar {
-  background:
-    linear-gradient(104deg, transparent 15%, #f7a05d27 20%, transparent 25%),
-    repeating-linear-gradient(0deg, #eb99432b 0 1px, #501f0b35 1px 3px, #93491c3a 3px 4px),
-    linear-gradient(90deg, #582a104f, #813b144f 50%, #5e2d1040);
+  background: var(--crt-bar);
   border-bottom: 1px solid #c58549ab;
   box-shadow: inset 0 1px #d48e4e70, 0 1px 5px #ee8c393d;
 }
@@ -124,7 +121,7 @@
   text-shadow: 0 0 3px #ffa45882;
 }
 #dossier-entry .entry-title-beam {
-  filter: drop-shadow(0 0 1px #ffe2a4c0) drop-shadow(0 0 4px #ff811f65);
+  filter: drop-shadow(0 0 1px #ffe2a475) drop-shadow(0 0 4px #ff811f48);
 }
 #zoea-archive #dossier-entry h2 {
   margin: 0;

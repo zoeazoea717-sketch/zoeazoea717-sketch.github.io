@@ -1,8 +1,10 @@
 (() => {
   const root = document.getElementById('zoea-archive');
-  const viewer = document.getElementById('dossier-lightbox');
+  const viewer = document.getElementById('work-detail');
   const original = viewer.querySelector('.dossier-original');
   const launch = viewer.querySelector('.dossier-zoom-toggle');
+  const assets = document.getElementById('asset-viewer');
+  const screenshot = assets.querySelector('.asset-enlarge');
   const inspector = document.getElementById('dossier-zoom');
   const frame = inspector.querySelector('.dossier-inspector-frame');
   const viewport = inspector.querySelector('.dossier-zoom-viewport');
@@ -16,22 +18,6 @@
   let width = 0, height = 0, scale = 1, left = 0, top = 0;
   let viewWidth = 0, viewHeight = 0, lastWheel = 0, pinchStartScale = 0;
   let closingAnimation, zoomOpener;
-
-  // Wrapped captions and controls take up real space, especially beside a portrait.
-  const bar = viewer.querySelector('.dossier-modal-bar');
-  const footer = viewer.querySelector('.dossier-modal-footer');
-  const plane = viewer.querySelector('.dossier-plane');
-  function measureChrome() {
-    if (!viewer.open) return;
-    const style = getComputedStyle(plane);
-    const chrome = bar.offsetHeight + footer.offsetHeight + parseFloat(style.paddingTop) +
-      parseFloat(style.paddingBottom) + plane.offsetHeight - plane.clientHeight;
-    const value = Math.ceil(chrome)+'px';
-    if (viewer.style.getPropertyValue('--viewer-chrome')!==value) viewer.style.setProperty('--viewer-chrome',value);
-  }
-  const chromeSize = new ResizeObserver(measureChrome);
-  chromeSize.observe(bar);
-  chromeSize.observe(footer);
 
   const clamp = (value,low,high)=>Math.max(low,Math.min(high,value));
   const minimum = ()=>Math.min(viewWidth/width,viewHeight/height);
@@ -62,9 +48,11 @@
     const box = viewport.getBoundingClientRect();
     return {x:event.clientX-box.left,y:event.clientY-box.top};
   }
-  function open(opener,anchor) {
-    const source = original.querySelector('img');
-    if (inspector.open || !viewer.open || original.hidden || launch.disabled || !source?.naturalWidth) return;
+  function open(opener) {
+    const tool=opener===screenshot;
+    const media=tool ? screenshot : original;
+    const source=media.querySelector('img');
+    if (inspector.open || (tool ? !assets.open : viewer.hidden || launch.disabled) || media.hidden || !source?.naturalWidth) return;
     zoomOpener = opener;
     width = source.naturalWidth;
     height = source.naturalHeight;
@@ -72,18 +60,18 @@
     image.style.height = height+'px';
     image.alt = source.alt;
     image.src = source.currentSrc;
-    title.textContent = viewer.querySelector('h2').textContent+' / '+source.alt;
+    const caption=tool ? assets.querySelector('[aria-selected="true"]').textContent : source.alt;
+    title.textContent = (tool ? assets.querySelector('h2') : root.querySelector('#zoea-heading')).textContent+' / '+caption;
+    inspector.querySelector('.dossier-zoom-reset').textContent = tool
+      ? window.zoeaLocale.text('backToPreview','返回预览 ↙')
+      : window.zoeaLocale.text('backToArtwork','返回作品 ↙');
     inspector.removeAttribute('data-closing');
     inspector.showModal();
     viewWidth = viewport.clientWidth;
     viewHeight = viewport.clientHeight;
-    const fit = original.clientWidth/width;
-    scale = anchor ? clamp(Math.max(1,fit*1.8),minimum(),maximum()) : minimum();
-    const bounds = viewport.getBoundingClientRect();
-    const targetX = anchor ? clamp(anchor.x-bounds.left,0,viewWidth) : viewWidth/2;
-    const targetY = anchor ? clamp(anchor.y-bounds.top,0,viewHeight) : viewHeight/2;
-    left = targetX - (anchor?.u ?? .5)*width*scale;
-    top = targetY - (anchor?.v ?? .5)*height*scale;
+    scale = minimum();
+    left = (viewWidth-width*scale)/2;
+    top = (viewHeight-height*scale)/2;
     lastWheel = performance.now();
     paint();
     viewport.focus({preventScroll:true});
@@ -109,14 +97,7 @@
   }
   launch.addEventListener('click',()=>open(launch));
   original.addEventListener('click',()=>open(original));
-  original.addEventListener('wheel',event=>{
-    if (event.deltaY>=0 || launch.disabled || inspector.open) return;
-    event.preventDefault();
-    const box = original.getBoundingClientRect();
-    const u = clamp((event.clientX-box.left)/box.width,0,1);
-    const v = clamp((event.clientY-box.top)/box.height,0,1);
-    open(original,{u,v,x:event.clientX,y:event.clientY});
-  },{passive:false});
+  screenshot.addEventListener('click',()=>open(screenshot));
   viewport.addEventListener('wheel',event=>{
     event.preventDefault();
     const delta = event.deltaY*(event.deltaMode===1 ? 16 : event.deltaMode===2 ? viewHeight : 1);
@@ -140,11 +121,13 @@
     image.removeAttribute('style');
     image.alt = title.textContent = '';
     width = height = 0;
-    if (viewer.open && !launch.disabled) zoomOpener?.focus({preventScroll:true});
+    if (zoomOpener?.getClientRects().length) zoomOpener.focus({preventScroll:true});
     zoomOpener = null;
   });
   for (const event of ['crt-view','dossier-lock']) root.addEventListener(event,()=>close(false));
-  viewer.addEventListener('close',()=>{if (!viewer.open) close(false);});
+  assets.addEventListener('close',()=>{
+    if (!assets.open && zoomOpener===screenshot) close(false);
+  });
 
   viewport.addEventListener('pointerdown',event=>{
     if (event.button!==0 || pointers.size>=2) return;

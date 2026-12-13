@@ -2,7 +2,7 @@
   const muteButtons = [...document.querySelectorAll('.crt-mute')];
   const screen = document.getElementById('crt-screen');
   const archive = document.getElementById('zoea-archive');
-  const fileViews = new Set([...archive.querySelectorAll('.file-tile')].map(link=>link.hash.slice(1)));
+  const {isDetail} = window.zoeaRoutes;
   const preference = 'zoea.crt.muted';
   const sounds = new Map();
   const icon = new Image();
@@ -88,15 +88,15 @@
     if (muted || event.defaultPrevented || screen.inert || (!event.isTrusted && !navigationKey)) return;
     const control = event.target.closest('button:not(:disabled),a[href]');
     if (!control || control.matches('.crt-mute,.about-contact,.preview-thumb,[data-dossier-control][aria-haspopup="dialog"],.works-lock [type="submit"]')) return;
-    if (control.matches('.dossier-zoom-toggle,.dossier-zoom-reset,[data-zoom-step]')) return;
-    if (control.matches('dialog button') && !control.matches('.dossier-film,.dossier-download,.dossier-pagination button,.retry-access,.asset-tabs button,.asset-original')) return;
+    if (control.matches('.dossier-original,.dossier-zoom-toggle,.dossier-zoom-reset,[data-zoom-step]')) return;
+    if (control.matches('dialog button') && !control.matches('.dossier-download,.retry-access,.asset-tabs button,.asset-original')) return;
     if (event.button!==0 && !(event.button===1 && control.matches('a[href]'))) return;
-    if (control.matches('.file-tile,.file-action[href^="#projects/"]')) {
+    if (control.matches('.file-tile,.dossier-card-open,.file-action[href^="#projects/"]')) {
       // Opening another tab leaves this tab's route unchanged.
       if (event.button===1 || event.ctrlKey || event.metaKey || event.shiftKey) play('qq-open');
       return;
     }
-    if (fileViews.has(currentView) && control.matches('[data-page],[data-category]')) return;
+    if (isDetail(currentView) && control.matches('[data-page],[data-category]')) return;
     if (control.matches('.terminal')) play('enter');
     else if (control.matches('.wordmark')) play('return');
     else if (control.matches('.tool-disclosure,.dossier-group-toggle')) play(control.getAttribute('aria-expanded')==='true' ? 'collapse' : 'expand');
@@ -129,8 +129,8 @@
     const previous = currentView;
     currentView = event.detail;
     if (muted || !previous || previous===currentView) return;
-    if (currentView!=='home' && (fileViews.has(previous) || fileViews.has(currentView))) play('qq-open');
-    else if (archive.querySelector('#dossier-lightbox[open],#dossier-reader[open]')) play('qq-close');
+    if (currentView!=='home' && (isDetail(previous) || isDetail(currentView))) play('qq-open');
+    else if (archive.querySelector('#dossier-reader[open]')) play('qq-close');
   },{capture:true});
   archive.addEventListener('crt-dialog-toggle',event=>{
     if (!muted) play(event.detail ? 'qq-open' : 'qq-close');

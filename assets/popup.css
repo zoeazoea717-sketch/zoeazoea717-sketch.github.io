@@ -1,7 +1,7 @@
 html:has(#zoea-archive:not([hidden])) { scrollbar-gutter: stable; background-color: #0b0603; }
 
 #zoea-archive dialog.preview-dialog::backdrop {
-  background: radial-gradient(ellipse at center, #10090566 10%, #100905a6 65%, #100905d9);
+  background: radial-gradient(ellipse at center, #0c06037d 10%, #0a0503ad 65%, #080402db);
 }
 
 /* The field sits behind the content and travels through the same glass as its frame. */
@@ -23,37 +23,49 @@ html:has(#zoea-archive:not([hidden])) { scrollbar-gutter: stable; background-col
 /* Take the glow from the painted silhouette, after the child's curvature,
    pointer tilt and reveal clip have all been applied. */
 #zoea-archive .preview-dialog {
-  --glass-afterglow: drop-shadow(0 0 3px #efa36154) drop-shadow(0 0 8px #ca783c2a);
+  --glass-afterglow: drop-shadow(0 0 2px #ffc48175) drop-shadow(0 0 11px #cf76324a);
   filter: var(--glass-afterglow);
 }
 #zoea-archive .popup-field {
   position: absolute; inset: 0; z-index: -1;
-  display: block; width: 100%; height: 100%;
+  display: block; width: 100%; height: 100%; opacity: .73;
   pointer-events: none;
 }
 #zoea-archive .preview-dialog .asset-glass,
-#zoea-archive .preview-dialog :is(.dossier-profile-content,.dossier-view-body,#dossier-details) {
+#zoea-archive .preview-dialog .dossier-profile-content {
   overflow-x: clip;
 }
 
+#zoea-archive dialog.preview-dialog [data-popup-surface] {
+  background-color: #170d07;
+  background-image: radial-gradient(ellipse 78% 29% at var(--preview-light-x,34%) -6%,#f4ad6226,transparent 90%),
+    linear-gradient(116deg,#b2764509 22%,transparent 40%);
+  border-color: #ca8d58a6;
+  box-shadow: inset 0 0 0 4px #0c0604a3, inset 0 0 14px #060301b3;
+}
+#zoea-archive #dossier-reader .popup-field { opacity:.42; }
+#zoea-archive dialog.preview-dialog .dossier-modal-footer {
+  border-top:1px solid #bb814c7a;
+  background:linear-gradient(90deg,#64351838,transparent 75%);
+}
 /* Clip the phosphor pattern to the glyphs. Borders, native focus and the invisible
    curved hit targets keep their original geometry. The second layer holds the fill. */
 #zoea-archive .preview-dialog {
   --ink-cell: 1.85px;
   --ink-pattern: radial-gradient(ellipse at 37% 34%, #ffedc4 0 12%, currentColor 43%, #bc8756 76%, #a76f45);
-  --ink-glow: 0 0 1px #ffd395aa, 0 0 3px #fda25aa3, 0 0 7px #ef873753;
+  --ink-glow: 0 0 1px #ffd39573, 0 0 3px #fda25a55, 0 0 6px #ef87372b;
 }
 #zoea-archive .preview-dialog :is(h2,h3,.entry-signature,.dossier-work-title) {
   --ink-cell: 2.25px;
-  --ink-glow: 0 0 1px #ffe6b6, 0 0 4px #ffb968ba, 0 0 10px #e9813b70;
+  --ink-glow: 0 0 1px #ffe6b6b0, 0 0 3px #ffb96890, 0 0 8px #e9813b54;
 }
 #zoea-archive :is(dialog.preview-dialog,#dossier-entry)
   :is(h2,h3,p,li,label,a,output,figcaption,.entry-path,.entry-signature,.entry-toolbar-title,
-      .dossier-status,.dossier-frame-count,.dossier-image-caption,.qq-caption,button:not(.preview-close,.dossier-original)):not(.dossier-heading-live) {
+      .dossier-status,.qq-caption,button:not(.preview-close)):not(.dossier-heading-live) {
   text-shadow: var(--ink-glow);
   @supports (background-clip: text) {
     /* Native CRT headings already provide their own rendered dot layer. */
-    &:not(.dossier-phosphor) {
+    &:not(.dossier-phosphor):not(#asset-viewer :is(button,a,p,li)) {
       background-image: var(--ink-pattern), var(--ink-surface, linear-gradient(transparent,transparent));
       background-size: var(--ink-cell) var(--ink-cell), auto;
       background-clip: text, padding-box;
@@ -62,3 +74,99 @@ html:has(#zoea-archive:not([hidden])) { scrollbar-gutter: stable; background-col
   }
 }
 #dossier-entry .access-error .file-bar { --ink-surface: linear-gradient(90deg,#61331480,#47260e55); }
+
+
+/* The disk number, title rail and controls form a continuous bezel around the media. */
+#zoea-archive #asset-viewer::backdrop {
+  background: radial-gradient(ellipse at center,#10090485,#090502ca 83%);
+  -webkit-backdrop-filter:blur(3px);
+  backdrop-filter:blur(3px);
+}
+#zoea-archive #asset-viewer {
+  --media-rule:#bc814c73;
+  --media-ink:#ffe1aa;
+  --glass-afterglow:drop-shadow(0 0 2px #e5a56563) drop-shadow(0 0 13px #c56d2b45);
+}
+#zoea-archive #asset-viewer .dossier-modal-bar {
+  min-height:49px; gap:clamp(7px,1.05vw,17px); padding:0 4px 0 clamp(10px,1.2vw,20px);
+  background:
+    linear-gradient(100deg,#89471944,transparent 63%),
+    repeating-linear-gradient(#ec984f10 0 1px,transparent 1px 4px),#381d0ba8;
+  border-top:1px solid #ffbe79ad; border-bottom:1px solid #edab6380;
+}
+#zoea-archive .media-serial {
+  flex:none; padding:3px 7px; color:#341b08; font:700 clamp(12px,1vw,15px)/1.2 Menlo,monospace;
+  background:repeating-linear-gradient(#fff2cf22 0 1px,transparent 1px 3px),
+    linear-gradient(100deg,#ad6939,#f2bc77 48%,#c1884f);
+  box-shadow:inset 0 1px #ffdf95b5,0 1px #1c0e06;
+}
+#zoea-archive #asset-viewer .dossier-modal-bar h2 {
+  font-size:clamp(17px,1.5vw,23px); color:var(--media-ink);
+  --ink-glow:0 0 3px #fcae6460,0 0 8px #fcab5c36;
+}
+#zoea-archive #asset-viewer :is(button:not(.preview-close,.asset-enlarge),a,p,li) {
+  background-image:var(--ink-surface,none);
+  --ink-glow:0 0 3px #ffa3473d;
+}
+#zoea-archive #asset-viewer .asset-original {
+  border:1px solid var(--media-rule); min-height:34px;
+  font-size:14px; padding:3px 11px; color:#f4cb97;
+}
+#zoea-archive #asset-viewer .preview-close {
+  border-left:1px solid var(--media-rule); min-height:36px;
+}
+#zoea-archive #asset-viewer .dossier-modal-footer {
+  padding:9px 12px; gap:8px; border-bottom:1px solid var(--media-rule);
+  font-size:clamp(13px,1vw,16px); background-color:#180e06c9;
+}
+#zoea-archive #asset-viewer .dossier-modal-bar button:is(:hover,:focus-visible) {
+  border-color:#ffc17f; color:#fff0c6; background-color:#96501e66;
+}
+#zoea-archive #asset-viewer .asset-enlarge {
+  position:absolute; inset:0; width:100%; height:100%; cursor:zoom-in;
+}
+#zoea-archive #asset-viewer .asset-enlarge > span[aria-hidden] {
+  position:absolute; right:7px; bottom:7px; width:30px; height:30px; line-height:28px;
+  color:#ffe7ba; border:1px solid #d8a36b; background:#1d1109e6; font-size:19px;
+}
+#zoea-archive #asset-viewer .asset-enlarge:is(:hover,:focus-visible) > span[aria-hidden] {
+  border-color:#ffda90; background:#734019;
+}
+#zoea-archive #asset-viewer .asset-index {
+  display:flex; align-items:center; gap:13px; padding:8px 5px;
+  color:#d1a576; font-size:clamp(12px,1vw,15px); font-variant-numeric:tabular-nums;
+}
+#zoea-archive #asset-viewer .asset-index::before {
+  content:""; order:1; flex:1; height:5px;
+  background:repeating-linear-gradient(90deg,#eda95b68 0 1px,transparent 1px 8px);
+  mask-image:linear-gradient(90deg,black,transparent);
+}
+#zoea-archive #asset-viewer .asset-dimensions { order:2; }
+#zoea-archive #asset-viewer .asset-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+#zoea-archive #asset-viewer .asset-tabs button {
+  padding:6px 10px; min-height:39px; line-height:1.4; text-wrap:balance; font-size:clamp(13px,1.08vw,17px);
+}
+#zoea-archive #asset-viewer .asset-tabs [aria-selected="true"] {
+  --ink-surface:linear-gradient(90deg,#ab622e55,#ad652413);
+  color:#ffe3ae; box-shadow:inset 2px 0 #ffcc82,inset 0 -1px #ca8549;
+}
+@media(max-width:700px) {
+  #zoea-archive #asset-viewer .dossier-modal-bar {
+    gap:7px; padding-inline:8px 0; min-height:44px;
+  }
+  #zoea-archive #asset-viewer .dossier-modal-bar h2 {
+    font-size:15px; white-space:normal; line-height:1.3; padding-block:5px; overflow-wrap:anywhere;
+  }
+  #zoea-archive .media-serial { padding:3px 5px; font-size:11px; }
+  #zoea-archive #asset-viewer .dossier-modal-footer { padding:7px; }
+  #zoea-archive #asset-viewer .asset-original {
+    padding:2px 6px; font-size:13px;
+  }
+  #zoea-archive #asset-viewer .asset-tabs button { padding:4px 6px; }
+}
+@media(orientation:landscape) and (max-height:500px) {
+  #zoea-archive #asset-viewer .dossier-modal-bar { min-height:34px; }
+  #zoea-archive #asset-viewer .dossier-modal-footer { padding-block:3px; }
+  #zoea-archive #asset-viewer .asset-index { padding:3px; }
+  #zoea-archive #asset-viewer .asset-viewport { height:min(62dvh,calc(92dvh - 145px)); }
+}

@@ -5,24 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#100905">
   <title>ZOEA</title>
-  <link rel="stylesheet" href="./assets/site.css?v=art-polish-1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23170d07'/%3E%3Cpath fill='%23ffbe79' d='M2 3h9v2H2zm7 2h2v2H9zM7 7h2v2H7zM5 9h2v2H5zM3 11h7v2H3zm8 0h4v2h-4z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./assets/site.css?v=20261213-works-6">
   <link rel="stylesheet" href="./assets/home.css?v=art-polish-2">
-  <link rel="stylesheet" href="./assets/archive.css?v=film-scan-301-nav">
-  <link rel="stylesheet" href="./assets/private-archive.css?v=public-dragon-girl-1">
-  <link rel="stylesheet" href="./assets/private-entry.css?v=art-polish-1">
-  <link rel="stylesheet" href="./assets/popup.css?v=art-polish-1">
-  <script defer src="./assets/language.js?v=film-scan-301-netdisk"></script>
-  <script defer src="./assets/motion.js?v=art-polish-3"></script>
-  <script defer src="./assets/shell.js?v=art-polish-2"></script>
+  <link rel="stylesheet" href="./assets/archive.css?v=20261213-works-6">
+  <link rel="stylesheet" href="./assets/private-archive.css?v=20261213-works-6">
+  <link rel="stylesheet" href="./assets/private-entry.css?v=20261213-works-6">
+  <link rel="stylesheet" href="./assets/popup.css?v=20261213-works-6">
+  <script defer src="./assets/language.js?v=20261213-works-6"></script>
+  <script defer src="./assets/motion.js?v=20261213-works-6"></script>
+  <script defer src="./assets/shell.js?v=20261213-works-6"></script>
   <script defer src="./assets/terrain.js?v=dossier-sections-1"></script>
-  <script defer src="./assets/sound.js?v=single-preview-1"></script>
-  <script defer src="./assets/home.js?v=art-polish-3"></script>
+  <script defer src="./assets/sound.js?v=20261213-works-6"></script>
+  <script defer src="./assets/home.js?v=20261213-works-6"></script>
   <script defer src="./assets/private-curvature.js?v=art-view-1"></script>
-  <script defer src="./assets/private-archive.js?v=dragon-copy-1"></script>
-  <script defer src="./assets/private-image-view.js?v=dossier-color-window-1"></script>
-  <script defer src="./assets/private-entry.js?v=entry-modal-only-1"></script>
-  <script defer src="./assets/archive.js?v=shellex-mouse-3"></script>
-  <script defer src="./assets/keyboard.js?v=polish-preview-1"></script>
+  <script defer src="./assets/private-archive.js?v=20261213-works-6"></script>
+  <script defer src="./assets/private-image-view.js?v=20261213-works-6"></script>
+  <script defer src="./assets/private-entry.js?v=20261213-works-6"></script>
+  <script defer src="./assets/diskette.js?v=20261213-works-6"></script>
+  <script defer src="./assets/archive.js?v=20261213-works-6"></script>
+  <script defer src="./assets/keyboard.js?v=20261213-works-6"></script>
 </head>
 <body>
 <canvas id="crt-backplane" aria-hidden="true"></canvas>
@@ -70,21 +72,20 @@
             <h2 class="public-works-bar" id="public-works-title" data-file-text data-i18n="publicWorks">公开作品</h2>
             <div id="public-projects" class="dossier-shelf dossier-card-grid">
               <article class="dossier-card" data-project="dragon-girl">
-                <i class="dossier-corners" aria-hidden="true"></i>
-                <button class="dossier-card-open" type="button" data-dossier-control aria-haspopup="dialog" aria-controls="dossier-lightbox" aria-labelledby="dragon-girl-title dragon-girl-kind">
-                  <span class="dossier-card-media">
-                    <img src="./assets/dragon-girl-idle.gif" data-strip="./assets/dragon-girl-idle-strip.png" data-frame-ms="280,110,110,140,140,320" alt="">
-                    <img class="dragon-girl-still" src="./assets/dragon-girl-still.png" alt="">
+                <a class="dossier-card-open" data-disk-id="WK-01" href="#projects/works/dragon-girl" data-dossier-control aria-labelledby="dragon-girl-title" aria-describedby="dragon-girl-kind">
+                  <span class="disk-face">
+                    <span class="dossier-card-media">
+                      <img src="./assets/dragon-girl-idle.gif" data-strip="./assets/dragon-girl-idle-strip.png" data-frame-ms="280,110,110,140,140,320" alt="">
+                      <img class="dragon-girl-still" src="./assets/dragon-girl-still.png" alt="">
+                    </span>
+                    <span class="dossier-card-copy">
+                      <span class="dossier-card-tag" data-works-text data-i18n="dragonGirlTag">ChatGPT 像素伙伴</span>
+                      <span class="dossier-card-kind" id="dragon-girl-kind" data-works-text data-i18n="dragonGirlKind">9 组动作 · 16 个注视方向</span>
+                    </span>
                   </span>
-                  <span class="dossier-card-copy">
-                    <span class="dossier-card-number" data-works-text>01</span>
-                    <span class="dossier-card-tag" data-works-text data-i18n="dragonGirlTag">像素</span>
-                    <strong class="dossier-card-name" id="dragon-girl-title" data-works-text data-i18n="dragonGirlTitle">GPT小龙娘</strong>
-                    <span class="dossier-card-kind" id="dragon-girl-kind" data-works-text data-i18n="dragonGirlKind">ChatGPT 智能伙伴</span>
-                    <i class="dossier-metal dossier-pins" aria-hidden="true"></i>
-                  </span>
+                  <strong class="dossier-card-name" id="dragon-girl-title" data-works-text data-i18n="dragonGirlTitle">GPT小龙娘</strong>
                   <span class="dossier-surface-hit dossier-card-hit" aria-hidden="true"></span>
-                </button>
+                </a>
               </article>
             </div>
           </section>
@@ -133,32 +134,88 @@
           <section>
             <h2><button type="button" class="tool-disclosure" data-group="mod" aria-expanded="true" aria-controls="files-mod" data-file-text>▾ MOD</button></h2>
             <div class="file-grid" id="files-mod">
-              <a class="file-tile" href="#projects/tools/gwent-finder">
-                <canvas class="file-icon" data-icon="gwent" width="68" height="68" aria-hidden="true"></canvas>
-                <span class="file-name" data-file-text data-i18n="gwentFinder">昆特牌狩牌手札</span>
+              <a class="file-tile" href="#projects/tools/gwent-finder" data-disk-id="MD-01" aria-labelledby="gwent-name" aria-describedby="gwent-brief">
+                <span class="disk-face">
+                  <canvas class="file-icon" data-icon="gwent" width="68" height="68" aria-hidden="true"></canvas>
+                  <span class="disk-brief" id="gwent-brief">
+                    <span data-file-text data-i18n="gwentSubject">巫师 3 存档</span>
+                    <span data-file-text data-i18n="gwentTask">查缺与补牌</span>
+                  </span>
+                </span>
+                <span id="gwent-name" class="file-name" data-file-text data-i18n="gwentFinder">昆特牌狩牌手札</span>
               </a>
             </div>
           </section>
           <section>
             <h2><button type="button" class="tool-disclosure" data-group="programs" aria-expanded="true" aria-controls="files-programs" data-file-text>▾ 程序</button></h2>
             <div class="file-grid" id="files-programs">
-              <a class="file-tile" href="#projects/tools/film-scan-helper">
-                <canvas class="file-icon" data-icon="film" width="68" height="68" aria-hidden="true"></canvas>
-                <span class="file-name" data-file-text data-i18n="filmScanHelper">胶片翻拍助手</span>
+              <a class="file-tile" href="#projects/tools/film-scan-helper" data-disk-id="PG-01" aria-labelledby="film-name" aria-describedby="film-brief">
+                <span class="disk-face">
+                  <canvas class="file-icon" data-icon="film" width="68" height="68" aria-hidden="true"></canvas>
+                  <span class="disk-brief" id="film-brief">
+                    <span data-file-text data-i18n="filmSubject">黑白负片</span>
+                    <span data-file-text data-i18n="filmTask">整卷转正</span>
+                  </span>
+                </span>
+                <span id="film-name" class="file-name" data-file-text data-i18n="filmScanHelper">胶片翻拍助手</span>
               </a>
-              <a class="file-tile" href="#projects/tools/web-video-downloader">
-                <canvas class="file-icon" data-icon="downloader" width="68" height="68" aria-hidden="true"></canvas>
-                <span class="file-name" data-file-text data-i18n="videoDownloader">网页视频下载器</span>
+              <a class="file-tile" href="#projects/tools/web-video-downloader" data-disk-id="PG-02" aria-labelledby="downloader-name" aria-describedby="downloader-brief">
+                <span class="disk-face">
+                  <canvas class="file-icon" data-icon="downloader" width="68" height="68" aria-hidden="true"></canvas>
+                  <span class="disk-brief" id="downloader-brief">
+                    <span data-file-text data-i18n="downloaderSubject">视频链接</span>
+                    <span data-file-text data-i18n="downloaderTask">批量下载</span>
+                  </span>
+                </span>
+                <span id="downloader-name" class="file-name" data-file-text data-i18n="videoDownloader">网页视频下载器</span>
               </a>
-              <a class="file-tile" href="#projects/tools/shellex-studio">
-                <canvas class="file-icon" data-icon="shellex" width="68" height="68" aria-hidden="true"></canvas>
-                <span class="file-name" data-file-text data-i18n="shellexName">右键菜单管理工具</span>
+              <a class="file-tile" href="#projects/tools/shellex-studio" data-disk-id="PG-03" aria-labelledby="shellex-name" aria-describedby="shellex-brief">
+                <span class="disk-face">
+                  <canvas class="file-icon" data-icon="shellex" width="68" height="68" aria-hidden="true"></canvas>
+                  <span class="disk-brief" id="shellex-brief">
+                    <span data-file-text data-i18n="shellexSubject">查菜单来源</span>
+                    <span data-file-text data-i18n="shellexTask">管理右键扩展</span>
+                  </span>
+                </span>
+                <span id="shellex-name" class="file-name" data-file-text data-i18n="shellexName">右键菜单管理工具</span>
               </a>
             </div>
           </section>
         </div>
-        <article class="file-properties" data-file-id="film-scan-helper" aria-labelledby="film-plugin-title" hidden>
-          <h2 id="film-plugin-title" class="file-bar" data-file-text data-i18n="filmScanHelper">胶片翻拍助手</h2>
+        <article id="work-detail" class="file-properties" aria-labelledby="zoea-heading" hidden>
+          <h2 class="file-bar"><span class="file-stamp" data-file-text></span><span data-file-text data-i18n="projectInfo">作品介绍</span><span class="file-spec" data-file-text></span></h2>
+          <div class="file-body">
+            <div class="work-gallery">
+              <div class="dossier-picture">
+                <button class="dossier-original" type="button" aria-haspopup="dialog" aria-controls="dossier-zoom" aria-label="放大原图" data-i18n-label="zoomOriginal"><img alt=""></button>
+                <div class="dossier-player" hidden></div>
+              </div>
+              <div class="work-caption">
+                <span class="dossier-image-caption" data-file-text role="status"></span>
+                <div class="dossier-pagination" hidden>
+                  <button class="file-action" data-file-text type="button" data-step="-1" aria-label="上一张" data-i18n-label="previousFrame">←</button>
+                  <span class="dossier-frame-count" data-file-text></span>
+                  <button class="file-action" data-file-text type="button" data-step="1" aria-label="下一张" data-i18n-label="nextFrame">→</button>
+                </div>
+              </div>
+              <div class="work-controls">
+                <button type="button" class="file-action dossier-film" data-file-text id="public-dragon-girl-film" data-src="./downloads/dragon-girl/preview.mp4" hidden></button>
+                <button type="button" class="file-action dossier-zoom-toggle" data-file-text data-i18n="zoomOriginal" aria-haspopup="dialog" aria-controls="dossier-zoom" disabled>放大原图</button>
+              </div>
+            </div>
+            <div class="file-divider"></div>
+            <div class="file-description dossier-details-copy"></div>
+          </div>
+          <footer class="file-actions">
+            <a class="file-action" href="#projects/works" data-file-text data-i18n="backToWorks">返回作品</a>
+            <div class="file-download-group" hidden>
+              <a class="file-action" href="./downloads/dragon-girl/index.html" target="_blank" rel="noopener" data-file-text data-i18n="dragonGirlInstall">安装指南</a>
+              <a class="file-action file-download" href="./downloads/GPT-Dragon-Girl-v1.0.1.zip" download data-file-text data-i18n="dragonGirlDownload">下载作品包</a>
+            </div>
+          </footer>
+        </article>
+        <article class="file-properties" data-file-id="film-scan-helper" aria-labelledby="zoea-heading" hidden>
+          <h2 class="file-bar"><span class="file-stamp" data-file-text></span><span data-file-text data-i18n="fileDetails">文件详情</span><span class="file-spec" data-file-text></span></h2>
           <div class="file-body">
             <div class="file-summary">
               <dl>
@@ -205,8 +262,8 @@
             </div>
           </footer>
         </article>
-        <article class="file-properties" data-file-id="gwent-finder" aria-labelledby="gwent-file-title" hidden>
-          <h2 id="gwent-file-title" class="file-bar" data-file-text data-i18n="gwentFinder">昆特牌狩牌手札</h2>
+        <article class="file-properties" data-file-id="gwent-finder" aria-labelledby="zoea-heading" hidden>
+          <h2 class="file-bar"><span class="file-stamp" data-file-text></span><span data-file-text data-i18n="fileDetails">文件详情</span><span class="file-spec" data-file-text></span></h2>
           <div class="file-body">
             <div class="file-summary">
               <dl>
@@ -251,8 +308,8 @@
             </div>
           </footer>
         </article>
-        <article class="file-properties" data-file-id="web-video-downloader" aria-labelledby="downloader-file-title" hidden>
-          <h2 id="downloader-file-title" class="file-bar" data-file-text data-i18n="videoDownloader">网页视频下载器</h2>
+        <article class="file-properties" data-file-id="web-video-downloader" aria-labelledby="zoea-heading" hidden>
+          <h2 class="file-bar"><span class="file-stamp" data-file-text></span><span data-file-text data-i18n="fileDetails">文件详情</span><span class="file-spec" data-file-text></span></h2>
           <div class="file-body">
             <div class="file-summary">
               <dl>
@@ -300,8 +357,8 @@
             </div>
           </footer>
         </article>
-        <article class="file-properties" data-file-id="shellex-studio" aria-labelledby="shellex-file-title" hidden>
-          <h2 id="shellex-file-title" class="file-bar" data-file-text data-i18n="shellexName">右键菜单管理工具</h2>
+        <article class="file-properties" data-file-id="shellex-studio" aria-labelledby="zoea-heading" hidden>
+          <h2 class="file-bar"><span class="file-stamp" data-file-text></span><span data-file-text data-i18n="fileDetails">文件详情</span><span class="file-spec" data-file-text></span></h2>
           <div class="file-body">
             <div class="file-summary">
               <dl>
@@ -435,41 +492,6 @@
       </div>
     </div>
   </dialog>
-  <dialog id="dossier-lightbox" class="preview-dialog dossier-modal" aria-labelledby="dossier-lightbox-title">
-    <div class="preview-glass">
-      <div class="dossier-plane" data-popup-surface>
-        <div class="dossier-modal-bar dossier-scanbar">
-          <h2 id="dossier-lightbox-title" class="dossier-phosphor"></h2>
-          <button type="button" class="dossier-zoom-toggle" aria-haspopup="dialog" aria-controls="dossier-zoom" disabled>
-            <span aria-hidden="true">⊕</span> <span data-i18n="zoomOriginal">放大原图</span>
-          </button>
-          <form method="dialog"><button class="preview-close" type="submit" aria-label="关闭大图" data-i18n-label="closeOriginal" autofocus><span aria-hidden="true"></span></button></form>
-        </div>
-        <div class="dossier-view-body">
-          <div class="dossier-picture">
-            <button class="dossier-original" type="button" aria-haspopup="dialog" aria-controls="dossier-zoom" aria-label="放大原图" data-i18n-label="zoomOriginal"><img alt=""></button>
-            <div class="dossier-player" hidden></div>
-          </div>
-          <aside id="dossier-details" tabindex="-1" aria-label="作品介绍" data-i18n-label="projectInfo" inert aria-hidden="true">
-            <div class="dossier-details-heading"><h3 data-i18n="projectInfo">作品介绍</h3></div>
-            <div class="dossier-details-copy"></div>
-          </aside>
-        </div>
-        <div class="dossier-modal-footer">
-          <div class="dossier-pagination">
-            <button type="button" data-step="-1" aria-label="上一张" data-i18n-label="previousFrame">←</button>
-            <span class="dossier-frame-count"></span>
-            <button type="button" data-step="1" aria-label="下一张" data-i18n-label="nextFrame">→</button>
-          </div>
-          <span class="dossier-image-caption" role="status"></span>
-          <button type="button" class="dossier-film" id="public-dragon-girl-film" data-src="./downloads/dragon-girl/preview.mp4" hidden></button>
-          <a class="dossier-public-link" href="./downloads/dragon-girl/index.html" target="_blank" rel="noopener" hidden><span data-i18n="dragonGirlInstall">安装指南</span></a>
-          <a class="dossier-public-link" href="./downloads/GPT-Dragon-Girl-v1.0.1.zip" download hidden><span data-i18n="dragonGirlDownload">下载作品包</span></a>
-          <button type="button" class="dossier-toggle-info" aria-expanded="false" aria-controls="dossier-details"></button>
-        </div>
-      </div>
-    </div>
-  </dialog>
   <dialog id="dossier-zoom" class="preview-dialog dossier-zoom" aria-labelledby="dossier-zoom-title">
     <div class="dossier-inspector-frame" data-popup-surface>
       <div class="dossier-zoom-header">
@@ -512,11 +534,17 @@
       <div class="asset-screen">
         <div class="asset-plane dossier-plane" data-popup-surface>
           <div class="asset-viewer-bar dossier-modal-bar dossier-scanbar">
+            <span class="media-serial"></span>
             <h2 id="asset-viewer-title"></h2>
             <button type="button" class="asset-original" aria-pressed="false" data-i18n="previewOriginal">[原色]</button>
             <form method="dialog"><button class="preview-close" type="submit" aria-label="关闭" data-i18n-label="previewClose" autofocus><span aria-hidden="true"></span></button></form>
           </div>
-          <div id="asset-viewer-panel" class="asset-viewport" role="tabpanel"></div>
+          <div id="asset-viewer-panel" class="asset-viewport" role="tabpanel">
+            <button type="button" class="asset-enlarge" aria-label="放大原图" data-i18n-label="zoomOriginal" aria-controls="dossier-zoom" aria-haspopup="dialog">
+              <span aria-hidden="true">⤢</span>
+            </button>
+          </div>
+          <div class="asset-index"><span class="asset-counter"></span><span class="asset-dimensions"></span></div>
           <div class="asset-tabs dossier-modal-footer" role="tablist" aria-label="选择预览图片" data-i18n-label="previewTabs"></div>
         </div>
       </div>

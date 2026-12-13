@@ -68,10 +68,11 @@
       const size = Math.min(w/h>1.3?10.3:8.4,3.1+perspective*.049);
       const points = [];
       for (let px=-step;px<tw+step;px+=step) {
-        points.push({x:px, worldX:(px-center)/perspective+.16, pool:bell((px-center)/(w*.32)), y:0, height:0});
+        points.push({x:px, worldX:(px-center)/perspective+.16, pool:bell((px-center)/(w*.285)), y:0, height:0});
       }
       const unresolved = perspective<Math.max(32,h*.053);
-      rows.push({depth,perspective,step,size,points,unresolved,sprite:getTerrainSprites(size,scale),
+      const distanceGain = .76+.24*clamp((perspective/h-.024)/.105);
+      rows.push({depth,perspective,step,size,points,unresolved,distanceGain,sprite:getTerrainSprites(size,scale),
         strokes:Array.from({length:strokeLevels+1},()=>[])});
     }
     const renderer = terrainRenderer?.available && terrainRenderer.resize(tw,th,scale,rows) ? terrainRenderer : null;
@@ -110,7 +111,7 @@
           const light = floor+(value-Math.floor(value)-.5)*.10;
           const index = Math.round(light*12);
           if (index<1) continue;
-          layer.fillStyle = 'rgba(255,255,255,'+(.16+light*1.36)*fade+')';
+          layer.fillStyle = 'rgba(255,255,255,'+(.135+light*1.25)*fade+')';
           layer.fillText(index===1 ? '.' : ':',x,y);
         }
       }
@@ -192,7 +193,7 @@
   function drawTextCells(target,cells,x,y,highlighted) {
     target.fillStyle = '#fff';
     for (const [dx,dy,alpha] of cells) {
-      target.globalAlpha = alpha*(highlighted ? .96 : .76);
+      target.globalAlpha = alpha*(highlighted ? 1 : .88);
       target.fillRect(x+dx,y+dy,1.17,1.14);
     }
     target.globalAlpha = 1;
@@ -249,7 +250,7 @@
       const {control,image,mark} = portal;
       if (image) {
         const bright = control.matches(':hover, :focus-visible');
-        target.globalAlpha = bright ? .98 : .72;
+        target.globalAlpha = bright ? 1 : .78;
         target.drawImage(window.crtIconMask(image),sx-width/2,sy-height/2,width,height);
         target.globalAlpha = 1;
       } else if (control.matches('.crt-mute')) {
@@ -298,6 +299,8 @@
     target.textBaseline = 'middle';
     const transform = foregroundTransform(w,h,pointerX,pointerY);
     target.transform(transform.a,transform.b,transform.c,transform.d,transform.e,transform.f);
+    target.fillStyle = '#fff';
+    const pointerDistance = Math.hypot(pointerX,pointerY);
     for (let row=0;row<rows;row++) {
       const y = (row+.5)*pitchY;
       for (let column=0;column<columns;column++) {
@@ -313,13 +316,21 @@
         const sweep = still ? 0 : bell((phase-Math.round(phase))/.085);
         const focus = bell((x/logoWidth-.5-pointerX*.53)/.20)
           *bell((y/logoHeight-.5-pointerY*.7)/.50);
-        const afterglow = still ? 0 : .18*Math.exp(-7*(localClock%1));
-        const brightness = Math.min(1,(.78+.22*grain)*(1+.24*sweep+.16*focus*Math.hypot(pointerX,pointerY)+afterglow))*coverage;
-        target.fillStyle = 'rgba(255,255,255,'+brightness+')';
+        const fraction=localClock%1;
+        const afterglow = still ? 0 : .18*Math.exp(-7*fraction);
+        const brightness = Math.min(1,(.735+.265*grain)*(1+.25*sweep+.16*focus*pointerDistance+afterglow))*coverage;
         const index = initial+cycle*(1+Math.floor(grain*6))+refresh*5;
-        target.fillText(logoGlyphs[((index%logoGlyphs.length)+logoGlyphs.length)%logoGlyphs.length],left+x,top+y);
+        const count=logoGlyphs.length;
+        // Only a freshly changed cell retains its old numeral. No feedback buffer.
+        if (!still && refresh && fraction<.095) {
+          target.globalAlpha=coverage*.32*(1-fraction/.095)**2;
+          target.fillText(logoGlyphs[(index+count-5)%count],left+x,top+y);
+        }
+        target.globalAlpha=brightness;
+        target.fillText(logoGlyphs[index%count],left+x,top+y);
       }
     }
+    target.globalAlpha = 1;
     if (live) {
       const bend = geometry.bend;
       drawTerminal(target,w,h,time,still,transform,bend);
@@ -340,6 +351,7 @@
     target.textAlign = 'center';
     target.textBaseline = 'middle';
     const sweep = time*.24+pointerX*.08;
+    const front = still ? -1 : (time*.215+.25)%1.42-.18;
     const rows = prepareTerrain(w,h,scale,padX,padB);
     const {tw,th} = terrainGrid;
     const renderer = terrainGrid.renderer?.available ? terrainGrid.renderer : null;
@@ -398,7 +410,7 @@
 
     target.save();
     if (padX) target.translate(-padX,0);
-    for (const {depth,step,size:glyphSize,points,unresolved,sprite,strokes,visible} of rows) {
+    for (const {depth,perspective,step,size:glyphSize,points,unresolved,distanceGain,sprite,strokes,visible} of rows) {
       const worldZ = depth+travel;
       if (!visible) {
         // Keep the same deterministic character choices in the rows in front.
@@ -426,16 +438,19 @@
         const grain = random();
         if (!point.visible || point.y>th+5) continue;
         const x = point.worldX+pointerX*.30;
-        const slope = (elevation(x+.065,worldZ)-point.height)/.065;
-        const depthLight = bell((point.y-horizon)/(h*.16));
+        // Reuse the sampled ridge on either side instead of evaluating the terrain twice.
+        const next = points[Math.min(i+1,points.length-1)];
+        const slope = (next.height-points[i-1].height)*perspective/(2*step);
+        const depthLight = bell((point.y-horizon)/(h*.15));
         const trace = still ? 0 : bell(Math.sin(worldZ*.44+x*.24-time*1.6)/.17);
         const spot = bell(((point.x-padX)/w-.5-pointerX*.45)/.2)*Math.abs(pointerY);
-        const light = clamp(.25+point.pool*(.11+depthLight*.37)+slope*.14+point.height*.21+.18*trace+.11*spot);
-        const intensity = clamp(light*(.65+grain*.53));
+        const crest=geometry.ridgeLight((point.x-padX)/w,point.height,front);
+        const light = clamp(.255+point.pool*(.10+depthLight*.31)+slope*.166+point.height*.22+.16*trace+.11*spot+.44*crest);
+        const intensity = clamp(light*distanceGain*(.69+grain*.51));
         point.intensity = intensity;
         point.grain = grain;
-        if (step<4.1 || grain>.78) {
-          const strength = unresolved ? .94 : step<4.1 ? .85 : .37;
+        if (step<4.1 || grain>.78 || crest>.19) {
+          const strength = unresolved ? .77 : step<4.1 ? .73 : .30+.34*crest;
           strokes[Math.round(strokeLevels*intensity*strength)].push(i);
         }
       }
@@ -470,9 +485,9 @@
           if (step>5.6 && grain>.42) {
             const secondary = ((glyphs.length-1-initial+tick)%glyphs.length+glyphs.length)%glyphs.length;
             const x = point.x+1-span/2, y = point.y+glyphSize*.67-span/2;
-            if (renderer) renderer.glyph(sprite,secondary,x,y,intensity*.41);
+            if (renderer) renderer.glyph(sprite,secondary,x,y,intensity*.375);
             else {
-              target.globalAlpha = intensity*.41;
+              target.globalAlpha = intensity*.375;
               target.drawImage(canvas,secondary*tile,0,tile,tile,x,y,span,span);
             }
           }
@@ -489,7 +504,7 @@
     const totalW = w+padX*2, totalH = h+padTop+padB;
     const width = Math.round(totalW*scale), height = Math.round(totalH*scale);
     if (layers?.[0].canvas.width !== width || layers[0].canvas.height !== height) {
-      layers = Array.from({length:3},()=>makeLayer(width,height));
+      layers = Array.from({length:live ? 1 : 3},()=>makeLayer(width,height));
     }
     const [signal,diffuse,halo] = layers;
     signal.setTransform(scale,0,0,scale,padX*scale,padTop*scale);
@@ -503,9 +518,9 @@
       const y = h*(.10+.48*random()-pointerY*.003);
       const intensity = Math.pow(random(),3);
       const size = 1+intensity*.78;
-      if (intensity<.12) continue;
+      if (intensity<.19 || (Math.abs(x-w*.5)<Math.max(106,w*.115) && Math.abs(y-h*.5)<h*.055)) continue;
       const light = still ? 1 : .84+.16*Math.cos(time*1.35+i*.71);
-      signal.fillStyle = 'rgba(255,255,255,'+(.12+intensity*.48)*light+')';
+      signal.fillStyle = 'rgba(255,255,255,'+(.095+intensity*.43)*light+')';
       signal.fillRect(x,y,size,size);
       if (intensity>.90) {
         signal.fillRect(x-2,y+.55,5.8,.68);
@@ -517,9 +532,11 @@
     signal.globalCompositeOperation = 'screen';
     const lightX = w*(.51+pointerX*.047);
     const light = still ? 1 : 1+.08*Math.sin(time*1.15);
-    fillGlow(signal,lightX,horizon+h*.059,w*.37,h*.078,.36*light);
-    fillGlow(signal,lightX,horizon+h*.052,w*.21,h*.015,.39*light);
+    fillGlow(signal,lightX,horizon+h*.059,w*.34,h*.074,.285*light);
+    fillGlow(signal,lightX,horizon+h*.052,w*.19,h*.012,.32*light);
     signal.globalCompositeOperation = 'source-over';
+    // Light reflected back from the plane of the logo, clear of the caret.
+    fillGlow(signal,w*(.50+pointerX*.015),h*.315,w*.48,h*.148,.038);
     drawLogo(signal,w,h,time,pointerX,pointerY,still,live);
     if (live) return signal.canvas;
 
@@ -548,7 +565,7 @@
     const surface = ctx.createImageData(w,h);
     const glass = new Uint8ClampedArray(surface.data.length);
     const final = new Uint8ClampedArray(surface.data.length);
-    const scanPitch = Math.max(2.15,h/232);
+    const scanPitch = Math.max(2.25,geometry.raster*h/screen.clientHeight);
     const centerX = w/2, centerY = h/2;
     for (let y=0;y<h;y++) {
       const dy = (y+.5-centerY)/centerY;
@@ -579,15 +596,15 @@
         const top = signal[sample]*(1-partX)+signal[sample+4]*partX;
         const bottom = signal[sample+w*4]*(1-partX)+signal[sample+w*4+4]*partX;
         const sharp = (top*(1-partY)+bottom*partY)/255;
-        const edgeSoftness = .09+.24*clamp((radius-.25)/1.4);
+        const edgeSoftness = .045+.16*clamp((radius-.25)/1.4);
         const luminance = sharp*(1-edgeSoftness)+diffuse[sample]/255*edgeSoftness;
         const phase = sy/scanPitch-Math.round(sy/scanPitch);
         const beamWidth = .20+.20*Math.sqrt(luminance);
-        const beam = .36+.64*bell(phase/beamWidth);
+        const beam = .405+.595*bell(phase/beamWidth);
         const phosphor = .94+.06*Math.cos(2*Math.PI*sx/2.75);
         const logoLight = bell((v/h-.32)/.18);
-        const bloom = diffuse[sample]/255*(.43+.56*logoLight)
-          + halo[sample]/255*(.37+.35*logoLight);
+        const bloom = diffuse[sample]/255*(.43+.52*logoLight)
+          + halo[sample]/255*(.34+.32*logoLight);
         const intensity = clamp(base*(.91+.09*beam)+(luminance*beam*phosphor+bloom)*vignette);
         const color = tone[Math.round(intensity*1023)];
         final[idx] = color[0];

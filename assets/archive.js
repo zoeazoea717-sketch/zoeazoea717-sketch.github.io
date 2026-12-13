@@ -25,7 +25,8 @@
   const toolDirectory = find('.tool-directory:not(.works-directory)');
   const disclosures = [...root.querySelectorAll('.tool-disclosure')];
   const fileTiles = [...root.querySelectorAll('.file-tile')];
-  const fileDetails = new Map([...root.querySelectorAll('.file-properties')]
+  const widestShelf = Math.max(...[...toolDirectory.querySelectorAll('.file-grid')].map(grid=>grid.childElementCount));
+  const fileDetails = new Map([...root.querySelectorAll('.file-properties[data-file-id]')]
     .map(detail=>[detail.dataset.fileId ?? 'film-scan-helper',detail]));
   const fileIcons = [...root.querySelectorAll('.file-icon')];
   const paintedIcons = new WeakSet();
@@ -36,13 +37,14 @@
   const qqGlass = qqDialog.querySelector('.qq-glass');
   const qqCode = qqDialog.querySelector('.qq-code');
   const qqSource = qqCode.querySelector('.crt-signal');
-  const controlSelector = 'header a, header button, .list button, .about-contact, .tool-disclosure, .file-source, .file-tile, .file-action, .preview-thumb, [data-dossier-control]';
+  const controlSelector = 'header a, header button, .list button, .about-contact, .tool-disclosure, .file-source, .file-tile, .file-action, .preview-thumb, .dossier-picture, [data-dossier-control]';
   let controls = [];
   const soundButton = find('.crt-mute');
   const reduced = matchMedia('(prefers-reduced-motion:reduce)');
   let current = 'project';
   let selected = 0;
-  let openFile = null;
+  let openFile = null, workPath = null, workScroll = 0;
+  const {isDetail,isStudent,tileFor} = window.zoeaRoutes;
   const limit = n => Math.max(0,Math.min(1,n));
   const soft = n => Math.exp(-n*n);
   function grain(x,y) {
@@ -60,15 +62,21 @@
   const haloCtx = haloLayer.getContext('2d');
   const titleCtx = titleLayer.getContext('2d',{willReadFrequently:true});
   const labelsCtx = labelsLayer.getContext('2d');
-  // Keep small glyph strokes intact between the brighter phosphor dots.
-  const textCell = document.createElement('canvas');
-  textCell.width = textCell.height = 2;
-  const textCellCtx = textCell.getContext('2d');
-  textCellCtx.fillStyle = 'rgba(255,255,255,.72)';
-  textCellCtx.fillRect(0,0,2,2);
-  textCellCtx.fillStyle = '#fff';
-  textCellCtx.fillRect(0,0,1,1);
-  const textPhosphor = labelsCtx.createPattern(textCell,'repeat');
+  // Body text keeps connected strokes. Display lettering has a more distinct
+  // phosphor core and a warm bloom, including at rest between sweeps.
+  function makeTextPattern(ink,base) {
+    const cell = document.createElement('canvas');
+    cell.width = cell.height = 2;
+    const pen = cell.getContext('2d');
+    pen.fillStyle = ink;
+    pen.globalAlpha = base;
+    pen.fillRect(0,0,2,2);
+    pen.globalAlpha = 1;
+    pen.fillRect(0,0,1,1);
+    return labelsCtx.createPattern(cell,'repeat');
+  }
+  const textPhosphor = makeTextPattern('#f00',.82);
+  const titlePhosphor = makeTextPattern('#ffe4e4',.69);
   const graphemes = new Intl.Segmenter();
   let refreshLabels;
   let labelLayout;
@@ -91,13 +99,13 @@
       const scale = Math.max(width/cellWidth,height/sheet.naturalHeight);
       const sw = width/scale, sh = height/scale;
       const start = frames>1 ? animation.frame*cellWidth : 0;
-      labelsCtx.filter = 'grayscale(1) brightness(.62)';
+      labelsCtx.filter = 'grayscale(1) brightness(.55)';
       labelsCtx.drawImage(sheet,start+(cellWidth-sw)/2,(sheet.naturalHeight-sh)/2,sw,sh,
         imageBox.left+1,imageBox.top+1,width,height);
     }
     if (lit) {
       labelsCtx.filter = 'none';
-      labelsCtx.fillStyle = 'rgba(255,255,255,.08)';
+      labelsCtx.fillStyle = 'rgba(255,255,255,.04)';
       labelsCtx.fillRect(imageBox.left+1,imageBox.top+1,width,height);
     }
     labelsCtx.restore();
@@ -134,6 +142,7 @@
   }
 
   function updateHitAreas(w,h) {
+    tilt.layout();
     const aspect = w/h;
     const areas = [];
     for (const [control,box] of labelLayout.focusBoxes) {
@@ -165,7 +174,7 @@
       areas.push({control,left,top,width:box.width,height:box.height,corners,hit,outline});
     }
 
-    const thumbnails = areas.filter(({control})=>control.matches('.preview-thumb'));
+    const thumbnails = areas.filter(({control})=>control.matches('.preview-thumb,.dossier-picture'));
     let previousFront;
     root.crtLive?.setPanelMediaUpdater(thumbnails.length ? (solid,clear)=>{
       if (clear===previousFront) return;
@@ -184,8 +193,10 @@
     } : null);
 
     let lastX, lastY, lastBend;
-    function projectAreas(x,y,bend) {
-      if (bend===lastBend && Math.abs(x-lastX)<.0003 && Math.abs(y-lastY)<.0003) return;
+    function projectAreas(x,y,bend,now) {
+      const changed=root.crtLive && tilt.step(now,offsetY);
+      const steady=bend===lastBend && Math.abs(x-lastX)<.0003 && Math.abs(y-lastY)<.0003;
+      if (!changed && steady) return;
       lastX = x;
       lastY = y;
       lastBend = bend;
@@ -193,7 +204,18 @@
       const sx = Math.sin(y*.063), cx = Math.cos(y*.063);
       const sy = Math.sin(-x*.080), cy = Math.cos(-x*.080);
       for (const {control,left,top,width,height,corners,hit,outline} of areas) {
+        const disk=tilt.plane(control);
+        const face=disk && labelLayout.faces.get(control);
         function project([nx,ny,u,v]) {
+          if (face && (ny+1)*h/2-top<=face.height+.1) {
+            const cx=face.left+face.width/2, cy=face.top+offsetY+face.height/2;
+            const dx=(nx+1)*w/2-cx, dy=(ny+1)*h/2-cy;
+            const depth=1+disk.g*dx+disk.h*dy;
+            nx=2*(cx+(disk.a*dx+disk.b*dy)/depth)/w-1;
+            ny=2*(cy+(disk.b*dx+disk.d*dy)/depth)/h-1;
+            u=nx*.5*aspect;
+            v=ny*.5;
+          }
           const depth = 2.3-sy*u+cy*sx*v;
           const flatX = 2.3*(cy*u+sy*sx*v)/(depth*aspect);
           const flatY = 2.3*cx*v/depth;
@@ -241,7 +263,7 @@
   });
 
   function drawSignal(width,height,scale,live=false) {
-    for (const layer of [sourceLayer,diffuseLayer,haloLayer]) {
+    for (const layer of live ? [sourceLayer] : [sourceLayer,diffuseLayer,haloLayer]) {
       if (layer.width !== width || layer.height !== height) {
         layer.width = width;
         layer.height = height;
@@ -263,14 +285,7 @@
   function measureLabels() {
     const screen = root.getBoundingClientRect();
     const range = document.createRange();
-    const layout = [];
-    for (const label of root.querySelectorAll('.wordmark, nav button, .prompt, .about-content :is(h2,p), .list button, [data-file-text], [data-works-text]')) {
-      if (label.closest('dialog') || !label.getClientRects().length) continue;
-      if (!root.crtLive && (aboutContent.contains(label) || label.matches('[data-file-text],[data-works-text]'))) continue;
-      const text = label.firstChild;
-      if (text?.nodeType !== Node.TEXT_NODE) continue;
-      const {fontWeight,fontSize,fontFamily,textAlign} = getComputedStyle(label);
-      const justify = textAlign==='justify' && label.matches('.file-description p');
+    function measureLines(text,justify=false) {
       const lines = [];
       let line, top = -Infinity;
       for (const {segment,index} of graphemes.segment(text.data)) {
@@ -285,6 +300,17 @@
         line.text += segment;
         if (justify && segment.trim()) line.glyphs.push({segment,left:box.left-screen.left});
       }
+      return lines;
+    }
+    const layout = [];
+    for (const label of root.querySelectorAll('.wordmark, nav button, .prompt, .about-content :is(h2,p), .list button, [data-file-text], [data-works-text]')) {
+      if (label.closest('dialog') || !label.getClientRects().length) continue;
+      if (!root.crtLive && (aboutContent.contains(label) || label.matches('[data-file-text],[data-works-text]'))) continue;
+      const text = label.firstChild;
+      if (text?.nodeType !== Node.TEXT_NODE) continue;
+      const {fontWeight,fontSize,fontFamily,textAlign} = getComputedStyle(label);
+      const justify = textAlign==='justify' && label.matches('.file-description p');
+      const lines = measureLines(text,justify);
       const box = label.getBoundingClientRect();
       layout.push({label,lines,fontWeight,fontSize,fontFamily,left:box.left-screen.left,bottom:box.bottom-screen.top,width:box.width});
     }
@@ -299,6 +325,12 @@
     const file = openFile && !openFile.hidden ? openFile : null;
     const divider = file?.querySelector('.file-divider');
     const example = file?.querySelector('.asset-example');
+    const faces=new Map();
+    for (const control of root.querySelectorAll(diskSelector)) {
+      const face=control.querySelector('.disk-face');
+      if (!face?.getClientRects().length) continue;
+      faces.set(control,{...measureBox(face),serial:control.dataset.diskId});
+    }
     const emptySlots = [];
     for (const grid of root.querySelectorAll('.file-grid, #public-projects')) {
       if (!grid.getClientRects().length || grid.closest('[hidden]')) continue;
@@ -308,7 +340,7 @@
       const items = [...grid.children].filter(child=>child.getClientRects().length);
       if (cols > 1 && items.length > 0 && items.length < cols) {
         const gBox = measureBox(grid);
-        const firstBox = measureBox(items[0]);
+        const firstBox = measureBox(items[0].querySelector('.disk-face'));
         const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
         const padLeft = parseFloat(getComputedStyle(grid).paddingLeft) || 0;
         const centerY = firstBox.top + firstBox.height / 2;
@@ -316,7 +348,7 @@
         for (let c = 0; c < cols; c++) {
           const w = colSizes[c];
           if (c >= items.length) {
-            emptySlots.push({cx: cursorX + w / 2, cy: centerY, w, h: firstBox.height});
+            emptySlots.push({grid,cx: cursorX + w / 2, cy: centerY, w, h: firstBox.height});
           }
           cursorX += w + gap;
         }
@@ -331,18 +363,16 @@
     const cardLayouts = [...worksDirectory.querySelectorAll('.dossier-card')]
       .filter(card=>card.dataset.project && card.getClientRects().length)
       .map(card=>({
-        box:measureBox(card),
+        box:faces.get(card.querySelector('.dossier-card-open')),
         imageBox:measureBox(card.querySelector('.dossier-card-media')),
         image:card.querySelector('img'),
-        open:card.querySelector('.dossier-card-open'),
-        corners:measureBox(card.querySelector('.dossier-corners'))
+        open:card.querySelector('.dossier-card-open')
       }));
     const shelf = find('#dossier-student-projects');
     const bay = find('.dossier-bay');
     const formatCount = (n, singular, plural) => String(n).padStart(2,'0')+' '+(n===1 ? singular : plural);
     const publicCount = root.querySelectorAll('#public-projects .dossier-card').length;
-    const versionText = file?.querySelector('.file-summary dd:nth-of-type(2)')?.textContent?.trim() ?? '';
-    return {layout,cardLayouts,emptySlots,aboutRules,panel:measureBox(panel),heading:measureBox(heading),shelfBox:shelf.getClientRects().length ? measureBox(shelf) : null, bay:bay.getClientRects().length ? measureBox(bay) : null,
+    return {layout,faces,cardLayouts,emptySlots,aboutRules,panel:measureBox(panel),heading:{...measureBox(heading),lines:measureLines(heading.firstChild)},shelfBox:shelf.getClientRects().length ? measureBox(shelf) : null, bay:bay.getClientRects().length ? measureBox(bay) : null,
       engravings:[...worksDirectory.querySelectorAll('.dossier-metal')].filter(mark=>mark.getClientRects().length)
         .map(mark=>({box:measureBox(mark), horizontal:mark.classList.contains('cassette-grip')})),
       dossierBars:[...worksReady.querySelectorAll('.dossier-resume-launch,.dossier-lock,.dossier-group-toggle')]
@@ -354,7 +384,7 @@
       contactIcons:contactImages.filter(img=>img.getClientRects().length).map(img=>({img,box:measureIcon(img)})),
       files:fileIcons.filter(icon=>icon.getClientRects().length)
         .map(icon=>({icon,tile:icon.closest('.file-tile'),...measureIcon(icon)})),
-      tiles:fileTiles.filter(tile=>tile.getClientRects().length).map(tile=>({tile,...measureBox(tile)})),
+      tiles:fileTiles.filter(tile=>faces.has(tile)).map(tile=>({tile,...faces.get(tile)})),
       focusBoxes:new Map(controls.filter(control=>control.getClientRects().length).map(control=>[control,measureBox(control)])),
       staticWindows:[...root.querySelectorAll('.public-works-bar')]
         .filter(bar=>!bar.closest('dialog') && bar.getClientRects().length)
@@ -370,11 +400,48 @@
       properties:file ? {
         box:measureBox(file),bar:measureBox(file.querySelector('.file-bar')),
         footer:measureBox(file.querySelector('.file-actions')),
-        divider:divider ? measureBox(divider) : null,
-        status:versionText ? 'SPEC // '+versionText : ''
+        divider:divider ? measureBox(divider) : null
       } : null,
-      actions:file ? [...file.querySelectorAll('.file-action')].map(action=>({action,...measureBox(action)})) : []
+      actions:file ? [...file.querySelectorAll('.file-action')].filter(action=>action.getClientRects().length).map(action=>({action,...measureBox(action)})) : []
     };
+  }
+
+  const diskSelector='.file-tile,.dossier-card-open';
+  const tilt=window.zoeaDiskette.tiltController(root,diskSelector,reduced,control=>labelLayout?.faces.get(control));
+  const shutters=new Map();
+  let shutterFrame=0;
+  function positionOf(control) {
+    return shutters.get(control)?.value ?? (control.matches(':hover,:focus-visible') ? 1 : 0);
+  }
+  function drawFallbackDisks() {
+    for (const card of labelLayout.cardLayouts) {
+      window.zoeaDiskette.fallback(card.open,{...card.box,imageBox:card.imageBox},positionOf(card.open));
+    }
+    for (const box of labelLayout.tiles) {
+      window.zoeaDiskette.fallback(box.tile,box,positionOf(box.tile));
+    }
+  }
+  function moveShutter(control) {
+    const target=control.matches(':hover,:focus-visible') ? 1 : 0;
+    const state=shutters.get(control);
+    if (target===state?.target) return;
+    const value=state?.value ?? 1-target;
+    shutters.set(control,{target,value,start:value,time:performance.now()});
+    if (!shutterFrame) shutterFrame=requestAnimationFrame(animateShutters);
+  }
+  function animateShutters(now) {
+    shutterFrame=0;
+    if (root.hidden) { shutters.clear(); return; }
+    for (const [control,state] of shutters) {
+      const t=reduced.matches ? 1 : limit((now-state.time)/(state.target ? 420 : 235));
+      state.value=state.start+(state.target-state.start)*t*t*(3-2*t);
+      if (t===1 || !control.isConnected) shutters.delete(control);
+    }
+    if (root.crtLive) {
+      refreshLabels?.();
+      root.crtLive.invalidate();
+    } else if (labelLayout) drawFallbackDisks();
+    if (shutters.size) shutterFrame=requestAnimationFrame(animateShutters);
   }
 
   function drawLabels(width,height) {
@@ -392,57 +459,83 @@
     for (const {icon,width} of files) paintFileIcon(icon,width,Math.max(1,scaleX));
     if (root.crtLive) {
       const highlighted = control=>control.matches(':hover,:focus-visible');
-      labelsCtx.strokeStyle = '#fff';
+      labelsCtx.strokeStyle = '#ff58ff';
       function outline({left,top,width,height},alpha) {
         labelsCtx.globalAlpha = alpha;
         labelsCtx.strokeRect(left,top,width,height);
       }
       function drawCorners({left,top,width,height},arm,thick,alpha) {
-        labelsCtx.fillStyle = '#fff';
+        labelsCtx.fillStyle = '#f00';
         labelsCtx.globalAlpha = alpha;
         for (const dx of [1,-1]) {
           for (const dy of [1,-1]) {
             const x = dx>0 ? left : left+width;
             const y = dy>0 ? top : top+height;
             labelsCtx.fillRect(x,y,dx*arm,dy*thick);
-            labelsCtx.fillRect(x,y,dx*thick,dy*arm);
+            labelsCtx.fillRect(x,y+dy*thick,dx*thick,dy*(arm-thick));
           }
         }
       }
       function drawWindow(box,bar,hasBody,lit,status='') {
-        outline(box,lit ? .68 : .43);
+        outline(box,lit ? .76 : .42);
         const wash = labelsCtx.createLinearGradient(bar.left,bar.top,bar.left+bar.width,bar.top);
-        wash.addColorStop(0,lit ? 'rgba(255,255,255,.21)' : 'rgba(255,255,255,.13)');
-        wash.addColorStop(.55,lit ? 'rgba(255,255,255,.15)' : 'rgba(255,255,255,.085)');
-        wash.addColorStop(1,lit ? 'rgba(255,255,255,.09)' : 'rgba(255,255,255,.045)');
+        // Blue in excess of green marks the glass rails for specular highlights.
+        wash.addColorStop(0,lit ? 'rgba(255,88,255,.196)' : 'rgba(255,88,255,.125)');
+        wash.addColorStop(.55,lit ? 'rgba(255,88,255,.141)' : 'rgba(255,88,255,.081)');
+        wash.addColorStop(1,lit ? 'rgba(255,88,255,.085)' : 'rgba(255,88,255,.042)');
         labelsCtx.globalAlpha = 1;
         labelsCtx.fillStyle = wash;
         labelsCtx.fillRect(bar.left,bar.top,bar.width,bar.height);
-        // Subtle horizontal CRT ribbing inside header bar to match modal scanbars.
-        labelsCtx.fillStyle = '#fff';
-        labelsCtx.globalAlpha = lit ? .075 : .048;
-        for (let y = bar.top + 2; y < bar.top + bar.height - 1; y += 3) {
+        // The curved lip catches the sweep first, before the inset lines.
+        labelsCtx.fillStyle = '#ff58ff';
+        labelsCtx.globalAlpha = lit ? .62 : .34;
+        labelsCtx.fillRect(bar.left+1,bar.top+.5,bar.width-2,1);
+        labelsCtx.globalAlpha = lit ? .074 : .047;
+        for (let y = bar.top + 2; y < bar.top + bar.height - 1; y += geometry.raster) {
           labelsCtx.fillRect(bar.left + 1, y, bar.width - 2, 1);
         }
-        // Crisp 1px top highlight and optional active left indicator tick.
-        labelsCtx.globalAlpha = lit ? .70 : .46;
-        labelsCtx.fillRect(box.left,bar.top,box.width,1);
         if (lit) {
           labelsCtx.globalAlpha = .88;
           labelsCtx.fillRect(bar.left + 2, bar.top + bar.height*.26, 2, bar.height*.48);
         }
         if (hasBody) {
-          labelsCtx.globalAlpha = lit ? .68 : .42;
-          labelsCtx.fillRect(box.left,bar.top+bar.height-.5,box.width,1);
+          labelsCtx.globalAlpha = lit ? .66 : .42;
+          labelsCtx.fillRect(bar.left,bar.top+bar.height-.5,bar.width,1);
+        }
+        // Etched rail: five minor divisions per major tick, with clear zones for
+        // the translated title and the counter at either end.
+        if (bar.width>590 && bar.height<80) {
+          labelsCtx.save();
+          labelsCtx.fillStyle='#ff58ff';
+          const step=10;
+          const count=Math.floor(Math.min(180,bar.width*.17)/step);
+          const x0=bar.left+bar.width-150-count*step;
+          for(let i=0;i<=count;i++) {
+            const major=(count-i)%5===0;
+            const length=major ? 7 : 3;
+            labelsCtx.globalAlpha=major ? .47 : .25;
+            labelsCtx.fillRect(x0+i*step,bar.top+bar.height-length-2,1,length);
+          }
+          labelsCtx.restore();
         }
         if (status && bar.width >= 380) {
           labelsCtx.save();
-          labelsCtx.font = '700 '+Math.max(10,Math.min(16,bar.height*.22))+'px Consolas, "Courier New", monospace';
+          labelsCtx.font = '700 '+Math.max(12,Math.min(16,bar.height*.22))+'px Consolas, "Courier New", monospace';
           labelsCtx.textAlign = 'right';
           labelsCtx.textBaseline = 'middle';
-          labelsCtx.fillStyle = '#fff';
-          labelsCtx.globalAlpha = lit ? .58 : .32;
-          labelsCtx.fillText(status,bar.left+bar.width-Math.min(18,bar.width*.03),bar.top+bar.height*.5);
+          labelsCtx.fillStyle = '#f00';
+          const right=bar.left+bar.width-Math.min(18,bar.width*.03);
+          const mid=bar.top+bar.height*.5;
+          labelsCtx.globalAlpha = lit ? .78 : .56;
+          labelsCtx.fillText(status,right,mid);
+          if (bar.width>590 && !status.includes('LOCKED')) {
+            const total=Number.parseInt(status,10);
+            const x=right-labelsCtx.measureText(status).width-13;
+            for(let i=0;i<Math.min(8,total);i++) {
+              labelsCtx.globalAlpha=lit ? .78 : .48;
+              labelsCtx.fillRect(x-i*5-2,mid-4,2.5,8);
+            }
+          }
           labelsCtx.restore();
         }
       }
@@ -456,15 +549,15 @@
       }
       // Subtle oscilloscope registration crosshairs for unoccupied desktop grid slots.
       if (emptySlots.length) {
-        labelsCtx.fillStyle = '#fff';
+        labelsCtx.fillStyle = '#f00';
         for (const {cx,cy,w,h} of emptySlots) {
           const half = 4;
-          labelsCtx.globalAlpha = .13;
+          labelsCtx.globalAlpha = .145;
           labelsCtx.fillRect(cx - half, cy - .5, half * 2, 1);
           labelsCtx.fillRect(cx - .5, cy - half, 1, half * 2);
           const insetX = Math.min(w * .36, 48);
           const insetY = Math.min(h * .36, 40);
-          labelsCtx.globalAlpha = .075;
+          labelsCtx.globalAlpha = .073;
           for (const sx of [-1, 1]) {
             for (const sy of [-1, 1]) {
               labelsCtx.fillRect(cx + sx * insetX, cy + sy * insetY, -sx * 4, 1);
@@ -475,9 +568,9 @@
       }
       // Quiet architectural divider rules between About sections.
       if (aboutRules.length) {
-        labelsCtx.fillStyle = '#fff';
+        labelsCtx.fillStyle = '#f00';
         for (const {left,top,width} of aboutRules) {
-          labelsCtx.globalAlpha = .16;
+          labelsCtx.globalAlpha = .18;
           labelsCtx.fillRect(left + 10, top, Math.max(0, width - 10), 1);
           labelsCtx.globalAlpha = .34;
           labelsCtx.fillRect(left, top - .5, 4, 2);
@@ -485,33 +578,24 @@
       }
       if (bay) {
         labelsCtx.save();
-        labelsCtx.fillStyle = '#fff';
+        labelsCtx.fillStyle = '#f00';
         labelsCtx.globalAlpha = .018;
         labelsCtx.fillRect(bay.left+2,bay.top+4,bay.width-4,bay.height-6);
         labelsCtx.setLineDash([4,4]);
         outline(bay,.55);
         labelsCtx.restore();
-        labelsCtx.fillStyle = '#fff';
+        labelsCtx.fillStyle = '#f00';
         labelsCtx.globalAlpha = .28;
         labelsCtx.fillRect(bay.left+3,bay.top+bay.height-2,bay.width-6,1);
       }
-      for (const {box,imageBox,image,open,corners} of cardLayouts) {
+      for (const {box,imageBox,image,open} of cardLayouts) {
         if (box.top+offsetY>display.clientHeight+bleed || box.top+box.height+offsetY < -bleed) continue;
-        const lit = highlighted(open);
-        labelsCtx.globalAlpha = 1;
-        paintCardImage({image,imageBox});
-        if (lit) {
-          labelsCtx.fillStyle = '#fff';
-          labelsCtx.globalAlpha = .075;
-          labelsCtx.fillRect(box.left,box.top,box.width,box.height);
-        }
-        outline(box,lit ? .86 : .43);
-        outline(imageBox,lit ? .66 : .34);
-        const arm = Math.min(13,Math.max(8,Math.round(box.width*.045))) + (lit ? 2 : 0);
-        drawCorners(corners,arm,2,lit ? 1 : .82);
+        window.zoeaDiskette.draw(labelsCtx,{...box,imageBox},positionOf(open));
+        paintCardImage({image,imageBox},highlighted(open));
+        outline(imageBox,highlighted(open) ? .66 : .37);
       }
       // The fallback stripes use the same mark boxes, pitch and stroke widths.
-      labelsCtx.fillStyle = '#fff';
+      labelsCtx.fillStyle = '#f00';
       labelsCtx.globalAlpha = .68;
       for (const {box,horizontal} of engravings) {
         if (horizontal) {
@@ -520,50 +604,55 @@
           for (let x=0;x<box.width;x+=4) labelsCtx.fillRect(box.left+x,box.top,Math.min(2,box.width-x),box.height);
         }
       }
-      for (const {tile,...box} of tiles) {
-        if (highlighted(tile)) {
-          labelsCtx.fillStyle = '#fff';
-          labelsCtx.globalAlpha = .05;
-          labelsCtx.fillRect(box.left,box.top,box.width,box.height);
-          outline(box,.28);
-          drawCorners(box,9,1.5,.86);
+      // Two shutters can be moving at once, but their diagrams share a single readout.
+      let previewDisk, previewPhase=0;
+      for (const disk of tiles) {
+        const phase=positionOf(disk.tile);
+        window.zoeaDiskette.draw(labelsCtx,disk,phase);
+        if (phase>previewPhase || (phase===1 && disk.tile.matches(':hover'))) {
+          previewDisk=disk;
+          previewPhase=phase;
         }
       }
+      if (previewDisk) drawInstrument(previewDisk,previewPhase,emptySlots);
       if (properties) {
-        const {box,bar,footer,divider,status} = properties;
-        drawWindow(box,bar,true,false,status);
-        labelsCtx.globalAlpha = .40;
+        const {box,bar,footer,divider} = properties;
+        drawWindow(box,bar,true,false);
+        labelsCtx.globalAlpha = .26;
         labelsCtx.fillRect(box.left,footer.top-.5,box.width,1);
         if (divider) {
-          labelsCtx.globalAlpha = .36;
+          labelsCtx.globalAlpha = .19;
           labelsCtx.fillRect(divider.left,divider.top,divider.width,divider.height);
         }
         for (const {action,...box} of actions) {
           const lit = highlighted(action);
           const primary = action.matches('.file-download');
           if (lit) {
-            labelsCtx.fillStyle = '#fff';
+            labelsCtx.fillStyle = '#f00';
             labelsCtx.globalAlpha = .09;
             labelsCtx.fillRect(box.left,box.top,box.width,box.height);
           }
-          outline(box,lit ? .84 : primary ? .48 : .32);
-          if (primary || lit) drawCorners(box,5,1.2,lit ? .92 : .55);
+          outline(box,lit ? .88 : primary ? .49 : .24);
+          if (primary || lit) drawCorners(box,8,1.5,lit ? 1 : .73);
         }
       }
       for (const {icon,tile,x,y,width,height} of files) {
-        labelsCtx.globalAlpha = tile && highlighted(tile) ? 1 : .82;
+        labelsCtx.globalAlpha = tile && highlighted(tile) ? 1 : .92;
         labelsCtx.drawImage(icon,x-width/2,y-height/2,width,height);
       }
       const focusBox = focusBoxes.get(document.activeElement);
       if (focusBox && document.documentElement.dataset.input==='keyboard') {
         labelsCtx.save();
-        labelsCtx.setLineDash([3,2]);
-        outline(focusBox,.94);
+        labelsCtx.lineWidth = 1.5;
+        labelsCtx.setLineDash([3,3]);
+        labelsCtx.strokeStyle = '#fff';
+        const {left,top,width,height} = focusBox;
+        outline({left:left+2,top:top+2,width:width-4,height:height-4},1);
         labelsCtx.restore();
       }
       if (example) {
-        labelsCtx.globalAlpha = .34;
-        labelsCtx.fillStyle = '#fff';
+        labelsCtx.globalAlpha = .18;
+        labelsCtx.fillStyle = '#f00';
         labelsCtx.fillRect(example.left,example.top,example.width,1);
         labelsCtx.fillRect(example.left,example.top+example.height-1,example.width,1);
       }
@@ -574,22 +663,30 @@
       labelsCtx.font = fontWeight+' '+fontSize+' '+fontFamily;
       labelsCtx.textBaseline = 'middle';
       const fileText = label.matches('[data-file-text],[data-works-text]');
-      labelsCtx.fillStyle = fileText ? textPhosphor : '#fff';
-      const descriptionHeading = label.matches('h2,h3');
-      labelsCtx.globalAlpha = fileText ? .91 : active ? .69 : descriptionHeading ? .74 : .56;
-      const highlighted = label === document.activeElement || label.matches(':hover') ||
+      const headingInk = label.matches('h2,h3,.file-bar [data-i18n],.tool-disclosure,.dossier-group-toggle,.file-download');
+      const auxiliary = label.matches('.prompt,.file-spec,dt,figcaption,.dossier-meta,.dossier-image-caption,.dossier-frame-count,.dossier-card-kind,.disk-brief > :last-child,.dossier-lock,.dossier-byline,.dossier-bay-status,.dossier-empty');
+      const luminous = active || headingInk || label.matches('.file-name,.wordmark,.dossier-card-name');
+      const caption=label.matches('.file-name,.dossier-card-name');
+      labelsCtx.fillStyle = luminous ? titlePhosphor : fileText ? textPhosphor : '#ff4242';
+      labelsCtx.globalAlpha = auxiliary ? .61 : luminous ? .93 : .80;
+      const highlighted = label.matches(':focus-visible,a:hover,button:hover') ||
         label.closest('.file-tile,.dossier-card-open')?.matches(':hover,:focus-visible');
-      if (label.matches('.dossier-card-kind,.dossier-card-number,.dossier-card-tag,.dossier-lock,.dossier-byline,.dossier-bay-status,.dossier-empty')) {
-        labelsCtx.globalAlpha = active ? .98 : .64;
-      }
       if (highlighted) {
-        labelsCtx.globalAlpha = fileText ? 1 : .88;
+        // The selected filename is printed on glass, not on the shielded insert.
+        // Use a small underscore instead of blooming the strokes into each other.
+        if (caption && lines.length) {
+          labelsCtx.fillStyle='#ff6060';
+          labelsCtx.globalAlpha=.65;
+          labelsCtx.fillRect(left+boxWidth*.30,bottom+1,boxWidth*.40,1);
+        }
+        labelsCtx.globalAlpha = caption ? .88 : 1;
+        labelsCtx.fillStyle = caption ? '#ff6565' : fileText ? textPhosphor : '#fff';
         labelsCtx.shadowColor = '#fff';
-        labelsCtx.shadowBlur = fileText ? 0 : 2.2*scaleX;
+        labelsCtx.shadowBlur = fileText ? 0 : 1.1*scaleX;
       }
 
       for (const [index,line] of lines.entries()) {
-        if (label.classList.contains('dossier-card-name')) {
+        if (label.classList.contains('dossier-card-name') && parseFloat(fontSize)>=18) {
           drawCardTitle(line,labelsCtx.font,parseFloat(fontSize),scaleX);
           continue;
         }
@@ -1020,6 +1117,29 @@
     paintedIcons.add(icon);
   }
 
+  const diagramIcons = new Map();
+  function drawInstrument({tile},phase,slots) {
+    const blank=slots.filter(slot=>slot.grid===tile.parentElement);
+    // Use the same right-hand slot in MOD and Programs, even in a four-column window.
+    const columns=blank.length+tile.parentElement.childElementCount;
+    const slotsWide=Math.min(3,columns-widestShelf);
+    if (slotsWide<1) return;
+    const type=tile.querySelector('[data-icon]').dataset.icon;
+    let icon=diagramIcons.get(type);
+    if (!icon) {
+      icon=document.createElement('canvas');
+      icon.className='file-art';
+      icon.dataset.icon=type;
+      paintFileIcon(icon,174,2);
+      diagramIcons.set(type,icon);
+    }
+    const detail=fileDetails.get(tile.hash.split('/').pop());
+    const version=detail?.querySelector('[data-i18n="fileVersion"] + dd')?.textContent.trim().split(/[\s（(]/)[0];
+    const last=blank.at(-1);
+    const w=Math.min(last.w*slotsWide-20,460);
+    window.zoeaDiskette.diagram(labelsCtx,icon,phase,last.cx+last.w*.5-10-w,last.cy,w,last.h,version);
+  }
+
   function drawHeading(width,height,scale) {
     const box = labelLayout.heading;
     if (box.top+box.height+offsetY < -bleed || box.top+offsetY>display.clientHeight+bleed) return;
@@ -1029,18 +1149,25 @@
     titleCtx.font = style.fontWeight+' '+parseFloat(style.fontSize)*scale+'px '+style.fontFamily;
     titleCtx.textBaseline = 'middle';
     titleCtx.fillStyle = '#fff';
-    titleCtx.fillText(heading.textContent,0,box.height*scale/2);
+    for (const line of box.lines) {
+      titleCtx.fillText(line.text,(line.left-box.left)*scale,(line.middle-box.top)*scale);
+    }
     const text = titleCtx.getImageData(0,0,titleLayer.width,titleLayer.height).data;
     const x = box.left*width/display.clientWidth;
     const y = (box.top+offsetY+bleed)*height/(display.clientHeight+2*bleed);
-    const pitch = Math.max(2,2.05*scale);
+    const pitch = Math.max(1.5,Math.min(2.05,parseFloat(style.fontSize)/22)*scale);
     drawPhosphorDots(sourceCtx,text,titleLayer.width,titleLayer.height,pitch,x,y);
   }
 
+  const intro = find('.intro');
+  let lastLayoutSize;
+  const layoutSize = () => [display.clientWidth,display.clientHeight,intro.offsetWidth,intro.offsetHeight].join('/');
   function render() {
     if (!display.clientWidth || !display.clientHeight) return;
+    lastLayoutSize = layoutSize();
     controls = [...root.querySelectorAll(controlSelector)].filter(control=>!control.closest('dialog'));
     for (const control of controls) control.style.transform = '';
+    if (!root.crtLive) for (const face of root.querySelectorAll('.disk-face')) face.style.transform='';
     titleStamps.clear();
     labelLayout = measureLabels();
     paintViewport();
@@ -1075,6 +1202,7 @@
       root.crtLive.present(performance.now());
       root.classList.add('crt-ready');
     } else {
+      drawFallbackDisks();
       renderFallback(w,h);
     }
   }
@@ -1100,7 +1228,7 @@
     const [source,diffuse,halo] = drawSignal(width,captureHeight,scale)
       .map(layer=>layer.getContext('2d').getImageData(0,0,width,captureHeight).data);
     const pixels = ctx.createImageData(width,height);
-    const pitch = Math.max(2.2,height/180);
+    const pitch = Math.max(2.25,geometry.raster*scale);
     for (let y=0;y<height;y++) {
       const dy = 2*(y+.5)/height-1;
       for (let x=0;x<width;x++) {
@@ -1118,12 +1246,12 @@
         const sharp = (top*(1-fy)+bottom*fy)/255;
         const bloom = diffuse[p]/255;
         if (!sharp && !bloom && !halo[p]) continue;
-        const edge = .08+.24*limit((radius-.25)/1.4);
+        const edge = .045+.16*limit((radius-.25)/1.4);
         const emission = sharp*(1-edge)+bloom*edge;
         const phase = v/pitch-Math.round(v/pitch);
-        const beam = .36+.64*soft(phase/(.20+.20*Math.sqrt(emission)));
+        const beam = .42+.58*soft(phase/(.20+.20*Math.sqrt(emission)));
         const vignette = Math.max(.56,1-.075*radius-.068*radius*radius);
-        const signalLight = emission*beam + bloom*.46 + halo[p]/255*.31;
+        const signalLight = emission*beam + bloom*.44 + halo[p]/255*.29;
         const value = limit(signalLight*vignette);
         const color = tone[Math.round(value*1023)];
         const alpha = Math.min(255,color[0]-6);
@@ -1144,10 +1272,17 @@
     const category = list.children[selected];
     const categoryId = category.dataset.category;
     const works = !about && categoryId==='works';
+    if (works) openFile = window.zoeaDossier.showWork(workPath);
     const file = about ? null : openFile;
     const path = categoryId.toUpperCase();
     const {text} = window.zoeaLocale;
-    const label = about ? text('aboutHeading','关于 ZOEA') : file ? text('fileDetails','文件详情') : category.textContent;
+    const tile = file && tileFor(works ? workPath : 'projects/tools/'+file.dataset.fileId);
+    const label = about ? text('aboutHeading','关于 ZOEA') : tile ? tile.querySelector('.file-name,.dossier-card-name').textContent.trim() : category.textContent;
+    if (tile) file.querySelector('.file-stamp').textContent = tile.dataset.diskId;
+    if (file && !works) {
+      const version = file.querySelector('[data-i18n="fileVersion"] + dd')?.textContent.trim();
+      file.querySelector('.file-spec').textContent = version ? 'SPEC // '+version.split(/[\s（(]/)[0] : 'SPEC';
+    }
     heading.textContent = label;
     find('#zoea-directory').textContent = about ? 'C:\\ZOEA\\ABOUT>' :
       'C:\\ZOEA\\PROJECTS\\'+path+(file ? '\\'+(file.dataset.fileId ?? 'film-scan-helper').toUpperCase() : '')+'>';
@@ -1245,7 +1380,7 @@
       if (worksLock.hidden) { window.zoeaDossier.lock(); return; }
       worksUnlocked = true;
       updateContent();
-      find('.dossier-resume-launch').focus({preventScroll:true});
+      find(openFile ? '#zoea-heading' : '.dossier-resume-launch').focus({preventScroll:true});
       document.dispatchEvent(new CustomEvent('zoea-access-result',{detail:{ok:true}}));
       refreshPanel();
     } catch (error) {
@@ -1379,31 +1514,33 @@
     const entryTilt = bindGlassTilt(entryWindow,entryGlass,.72);
     entryWindow.addEventListener('close',entryTilt.resetTilt);
   }
-  const dossierImage = find('#dossier-lightbox');
-  const artworkBend = .52;
   window.bindDossierCurve(dossierReader,.20);
-  window.bindDossierCurve(dossierImage,artworkBend);
   const inspector = find('#dossier-zoom');
   window.bindDossierCurve(inspector,.36);
   const inspectorTilt = bindGlassTilt(inspector,inspector.querySelector('.preview-glass'),.24);
   inspector.addEventListener('close',inspectorTilt.resetTilt);
-  window.zoeaDossier.bindWindows(
-    bindPreview(dossierReader,dossierReader.querySelector('.preview-glass'),[],.14),
-    bindPreview(dossierImage,dossierImage.querySelector('.preview-glass'),[],.43)
-  );
+  window.zoeaDossier.bindProfile(bindPreview(dossierReader,dossierReader.querySelector('.preview-glass'),[],.14));
+  root.addEventListener('work-layout',()=>{
+    if (workPath && !root.hidden && openFile) render();
+  });
   const assetPanel = assetViewer.querySelector('.asset-viewport');
   const assetPhoto = new Image();
   const assetTabs = assetViewer.querySelector('.asset-tabs');
   const originalButton = assetViewer.querySelector('.asset-original');
-  assetPanel.append(assetPhoto);
+  assetPanel.querySelector('.asset-enlarge').prepend(assetPhoto);
   let assetFigures = [], activeAsset = 0;
 
   function selectAsset(index) {
     activeAsset = index;
     const source = assetFigures[index].querySelector('img');
+    assetViewer.querySelector('.asset-counter').textContent =
+      [index+1,assetFigures.length].map(n=>String(n).padStart(2,'0')).join(' / ');
+    assetViewer.querySelector('.asset-dimensions').textContent =
+      source.getAttribute('width')+' × '+source.getAttribute('height')+' px';
     assetPhoto.alt = source.alt;
     assetPhoto.src = source.currentSrc || source.src;
     assetPanel.setAttribute('aria-labelledby',assetTabs.children[index].id);
+    assetPanel.style.setProperty('--photo-ratio',source.getAttribute('width')/source.getAttribute('height'));
     for (const [i,tab] of Array.from(assetTabs.children).entries()) {
       tab.setAttribute('aria-selected',String(i===index));
       tab.tabIndex = i===index ? 0 : -1;
@@ -1442,32 +1579,12 @@
   document.addEventListener('zoea-language-change',()=>{
     if (assetViewer.open) updateAssetLabels();
   });
-  const assetScreen = assetViewer.querySelector('.asset-screen');
-  const assetCurve = find('#preview-screen-curve');
-  function setAssetCurve() {
-    const width = assetScreen.offsetWidth, height = assetScreen.offsetHeight;
-    if (!width || !height) return;
-    const longest = Math.max(width,height);
-    const map = assetCurve.querySelector('feImage');
-    assetCurve.setAttribute('width',width);
-    assetCurve.setAttribute('height',height);
-    map.setAttribute('width',width);
-    map.setAttribute('height',height);
-    // R/G encode the shared glassX/glassY offsets. Convert each axis to its own pixel extent.
-    for (const [channel,size] of [['feFuncR',width],['feFuncG',height]]) {
-      const slope = size/longest;
-      const fn = assetCurve.querySelector(channel);
-      fn.setAttribute('slope',slope);
-      fn.setAttribute('intercept',(1-slope)/2);
-    }
-    assetCurve.querySelector('feDisplacementMap').setAttribute('scale',longest*.036*geometry.bend*artworkBend);
-  }
-  new ResizeObserver(setAssetCurve).observe(assetScreen);
-  geometry.compactTouch.addEventListener('change',setAssetCurve);
-  geometry.narrowPortrait?.addEventListener('change',setAssetCurve);
-  const openAssetViewer = bindPreview(assetViewer,assetViewer.querySelector('.asset-glass'),[],.82,setAssetCurve);
+  // Use the same measured curvature and projected controls as the artwork window.
+  window.bindDossierCurve(assetViewer,.34);
+  const openAssetViewer = bindPreview(assetViewer,assetViewer.querySelector('.asset-glass'),[],.38);
   for (const opener of root.querySelectorAll('.preview-thumb')) {
     opener.addEventListener('click',()=>{
+      assetViewer.querySelector('.media-serial').textContent=opener.closest('.file-properties').querySelector('.file-stamp').textContent;
       assetFigures = [...opener.closest('.asset-example').querySelectorAll('figure')];
       activeAsset = assetFigures.indexOf(opener.closest('figure'));
       assetTabs.replaceChildren(...assetFigures.map((figure,i)=>{
@@ -1491,23 +1608,34 @@
     if (event.detail!=='about' && qqDialog.open) {
       qqDialog.close();
     }
-    if (event.detail==='projects/works/private') privateExpanded = true;
+    const path = event.detail;
+    const [,category,fileId] = path.split('/');
+    const previous = current, previousCategory = selected, previousFile = openFile, previousWork = workPath;
+    const privateRoute = path==='projects/works/private' || isStudent(path);
+    workPath = category==='works' && isDetail(path) ? path : null;
+    if (!workPath && previousWork) window.zoeaDossier.showWork(null);
+    if (privateRoute) privateExpanded = true;
     else if (!worksUnlocked) privateExpanded = false;
-    if (event.detail==='home') { window.zoeaEntry?.hide(); return; }
-    const [,category,fileId] = event.detail.split('/');
-    const previous = current, previousCategory = selected, previousFile = openFile;
-    current = event.detail==='about' ? 'about' : 'project';
+    if (path==='home') { window.zoeaEntry?.hide(); openFile = null; return; }
+    current = path==='about' ? 'about' : 'project';
     if (category) selected = [...list.children].findIndex(button=>button.dataset.category===category);
-    openFile = fileDetails.get(fileId) ?? null;
+    openFile = category==='tools' ? fileDetails.get(fileId) ?? null : null;
     if (openFile && category==='tools') {
       const tile = fileTiles.find(link=>link.hash==='#'+event.detail);
       const group = tile?.closest('.file-grid');
       disclosures.find(button=>button.getAttribute('aria-controls')===group?.id)?.setAttribute('aria-expanded','true');
     }
-    if (previousFile!==openFile) window.scrollTo(0,0);
+    if (workPath && !previousWork) workScroll = window.scrollY;
+    const returning = previousWork && !workPath && category==='works';
+    if (!returning && (previousFile!==openFile || previousWork!==workPath)) window.scrollTo(0,0);
     updateContent();
-    if (event.detail==='projects/works/private' && !worksUnlocked) window.zoeaEntry?.show();
-    const changed = previous!==current || previousCategory!==selected || previousFile!==openFile;
+    if (returning) {
+      window.scrollTo(0,workScroll);
+      paintViewport();
+      tileFor(previousWork)?.focus({preventScroll:true});
+    }
+    if (privateRoute && !worksUnlocked) window.zoeaEntry?.show();
+    const changed = previous!==current || previousCategory!==selected || previousFile!==openFile || previousWork!==workPath;
     if (changed && root.crtEntryTime?.(performance.now()) < 0) refreshPanel();
   });
   for (const button of disclosures) {
@@ -1528,6 +1656,7 @@
   });
   root.addEventListener('dossier-entry-dismiss',()=>{
     privateExpanded = false;
+    if (isStudent(workPath)) location.replace('#projects/works');
     updateContent();
     privateToggle.focus({preventScroll:true});
   });
@@ -1564,7 +1693,12 @@
     });
   });
   function updateLabelHighlight(event) {
-    if (root.hidden || !root.crtLive || !event.target.closest(controlSelector)) return;
+    if (root.hidden || !event.target.closest(controlSelector)) return;
+    const disk=event.target.closest(diskSelector);
+    if (disk && !(event.relatedTarget instanceof Node && disk.contains(event.relatedTarget))) {
+      moveShutter(disk);
+    }
+    if (!root.crtLive) return;
     refreshLabels?.();
     root.crtLive.invalidate();
   }
@@ -1574,9 +1708,13 @@
   for (const img of contactImages) img.addEventListener('load',updateLabelHighlight);
   geometry.fullscreen.addEventListener('change',render);
   document.addEventListener('fullscreenchange',render);
-  const layoutObserver = new ResizeObserver(render);
+  // Opening a directory measures it synchronously. Skip the duplicate observer
+  // delivery, but retain later resizes from fonts, media or the viewport.
+  const layoutObserver = new ResizeObserver(()=>{
+    if (!root.hidden && layoutSize()!==lastLayoutSize) render();
+  });
   layoutObserver.observe(display);
-  layoutObserver.observe(root.querySelector('.intro'));
+  layoutObserver.observe(intro);
   // Document scroll events are coalesced by the browser before paint.
   window.addEventListener('scroll',paintViewport,{passive:true});
   if (!root.crtLive) geometry.compactTouch.addEventListener('change',render);

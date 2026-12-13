@@ -8,9 +8,17 @@ window.crtGeometry = (() => {
   const durationScale = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--crt-duration-scale')) || 1;
   return {
     compactTouch,
+    raster: Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--crt-raster')) || 3,
     narrowPortrait,
     durationScale,
     panelWriteMs: 270 * durationScale,
+    // A short travelling crest and a wider trail on both landscape displays.
+    ridgeLight(position,height,front) {
+      const delta=front-position-.045*height;
+      if (delta<-.09 || delta>.20 || height<-.1) return 0;
+      const distance=delta/(delta>0 ? .081 : .028);
+      return Math.min(1,.25+height)*Math.exp(-distance*distance);
+    },
     fullscreen:matchMedia('(display-mode: fullscreen)'),
     get bend() { return compactTouch.matches ? .28 : narrowPortrait.matches ? .55 : 1; },
     get tilt() { return compactTouch.matches ? .35 : narrowPortrait.matches ? .55 : 1; },
@@ -55,14 +63,16 @@ window.createCrt = function createCrt(root,{closeup=false,bendScale=1,pointerSur
   if (!gl) return;
 
   const vertex = '#version 300 es\nvoid main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(p*2.-1.,0.,1.); }';
+  const directory=root.id==='zoea-archive';
   const fragment = '#version 300 es\n' + [
     'precision highp float;',
     'out vec4 color;',
     'uniform vec2 size, viewport, pointer, signalX, signalY;',
     'uniform vec4 panel, writeBounds, entryCaret, artwork;',
+    directory ? 'uniform vec4 diskFrame[2], diskPose[2];' : '',
     'uniform vec3 writeEdge;',
-    'uniform float elapsed, panelRefresh, power, pointerPresence, entryTime, returnTime, bend;',
-    'uniform bool home, closeup;',
+    'uniform float raster, elapsed, panelRefresh, power, pointerPresence, entryTime, returnTime, bend;',
+    'uniform bool home, closeup, reading;',
     'uniform sampler2D signalTex;',
     'float bell(float x){return exp(-x*x);}',
     'float lineMark(float distance, float width){',
@@ -84,7 +94,7 @@ window.createCrt = function createCrt(root,{closeup=false,bendScale=1,pointerSur
     '  vec2 minor=abs(fract(centered/(cell*.25)+.5)-.5)*cell*.25;',
     '  float ticks=max(lineMark(minor.x,.45)*(1.-smoothstep(2.,3.9,abs(centered.y))),',
     '    lineMark(minor.y,.45)*(1.-smoothstep(2.,3.9,abs(centered.x))));',
-    '  return fade*envelope*(.089*divisions+.062*axes+.046*ticks);',
+    '  return fade*envelope*(reading ? .67 : 1.)*(.092*divisions+.063*axes+.067*ticks);',
     '}',
     'vec2 archivePerspective(vec2 point){',
     '  float aspect=viewport.x/viewport.y;',
@@ -212,12 +222,33 @@ window.createCrt = function createCrt(root,{closeup=false,bendScale=1,pointerSur
     '  vec2 q=glassUV;',
     '  float depth=smoothstep(.56,1.,q.y);',
     '  if(home) q.x-=pointer.x*.003*depth;',
-    '  vec2 sampleUV=vec2(q.x*signalX.x+signalX.y,q.y*signalY.x+signalY.y);',
+    '  vec2 samplePoint=q;',
+    '  float diskLight=1.;',
+    // Invert the disk plane only at the texture lookup. The graticule and
+    // scan lines stay on the glass. No repaint or texture upload on motion.
+    directory ? `
+      for(int i=0;i<2;i++) {
+        vec4 box=diskFrame[i];
+        if(box.z<=0.) break;
+        vec2 delta=q*viewport-box.xy;
+        if(any(greaterThan(abs(delta),box.zw*1.2))) continue;
+        vec4 pose=diskPose[i];
+        float c=sqrt(1.-dot(pose.xy,pose.xy));
+        vec2 plane=delta+pose.xy*dot(delta,pose.xy)/(c*(1.+c));
+        vec2 src=plane/(pose.z-dot(plane,pose.xy)*pose.w);
+        if(all(lessThan(abs(src),box.zw+.6)) || all(lessThan(abs(delta),box.zw))) {
+          samplePoint=(box.xy+src)/viewport;
+          diskLight=1.-.72*dot(src/box.zw,pose.xy);
+          break;
+        }
+      }
+    ` : '',
+    '  vec2 sampleUV=vec2(samplePoint.x*signalX.x+signalX.y,samplePoint.y*signalY.x+signalY.y);',
     // The artwork uses the same projected texture coordinates and reveal as its amber frame.
     '  if(artwork.z>artwork.x && all(greaterThanEqual(q,artwork.xy)) && all(lessThan(q,artwork.zw))){',
     '    bool writing=entering || (panelRefresh<1. && all(greaterThanEqual(q,writeBounds.xy)) && all(lessThanEqual(q,writeBounds.zw)));',
     '    float visibility=power*(writing ? 1.-smoothstep(writeEdge.y,writeEdge.z,q.x) : 1.);',
-    '    float scanline=.985+.015*cos(6.2831853*q.y*viewport.y/3.);',
+    '    float scanline=.985+.015*cos(6.2831853*q.y*viewport.y/raster);',
     '    color=vec4(texture(signalTex,sampleUV).rgb*scanline,1.)*visibility;',
     '    return;',
     '  }',
@@ -227,31 +258,62 @@ window.createCrt = function createCrt(root,{closeup=false,bendScale=1,pointerSur
     '  vec2 outDist=max(vec2(0.),abs(sampleUV-.5)-.5);',
     '  float glowBounds=exp(-dot(outDist,outDist)*18000.);',
     '  vec2 clampedUV=clamp(sampleUV,vec2(0.),vec2(1.));',
-    '  float sharp=texture(signalTex,clampedUV).r*inFrame;',
-    '  float diffuse=textureLod(signalTex,clampedUV,home ? 2.8 : 1.75).r*glowBounds;',
-    '  float halo=textureLod(signalTex,clampedUV,home ? 4.65 : 3.3).r*glowBounds;',
-    '  float edge=(home ? .09 : .08)+.24*clamp((radius-.25)/1.4,0.,1.);',
-    '  float emission=mix(sharp,diffuse,edge);',
-    '  float lines=home ? min(232.,viewport.y/2.15) : min(180.,viewport.y/2.2);',
+    // Red carries luminance, green broadens the halo. Extra blue isolates the
+    // frame and header reflections without adding a texture or a render pass.
+    '  vec4 ink=texture(signalTex,clampedUV)*inFrame;',
+    '  float sharp=ink.r;',
+    // A solid dark backing masks the graph paper underneath a physical disk.
+    '  float backing=home || closeup ? 0. : max(0.,ink.a-sharp);',
+    '  vec3 diffuse=textureLod(signalTex,clampedUV,home ? 2.75 : 1.72).rgb*glowBounds;',
+    '  vec4 halo=textureLod(signalTex,clampedUV,home ? 4.55 : 3.45)*glowBounds;',
+    // The ink printed on a disk has less sweep gain than an exposed phosphor.
+    '  float plate=home || closeup ? 0. : smoothstep(.70,.97,halo.a);',
+    '  float edge=.072+.21*smoothstep(.28,1.9,radius);',
+    '  float emission=mix(sharp,diffuse.r,edge);',
+    // Fixed grain on the glass, independent of scrolling and pointer tilt.
+    '  vec2 grainCell=floor(uv*viewport*min(1.6,size.y/viewport.y));',
+    '  float grain=fract(52.982*fract(dot(grainCell,vec2(.06711,.00583))))-.5;',
+    '  emission*=1.+grain*(closeup ? .025 : .095);',
+    '  float pitch=clamp(viewport.y/(home ? 232. : 190.),raster,5.);',
+    '  float lines=viewport.y/max(pitch,2.25*viewport.y/size.y);',
     '  float phase=fract(glassUV.y*lines+.5)-.5;',
-    '  float packet=pow(.5+.5*sin(elapsed*10.5),2.);',
+    // A soft change in sweep strength across the glass keeps stacked rails
+    // from hitting their brightest point at the same time.
+    '  float packet=pow(.5+.5*sin(elapsed*10.5+(home ? 0. : (q.y-.32)*8.)),2.);',
     '  float sweep=fract(elapsed*.24+(home ? pointer.x*.08 : 0.)-glassUV.x+.5)-.5;',
     '  float leading=bell(sweep/(.010+.025*packet));',
     '  float tail=exp(-max(0.,sweep)/.051)*smoothstep(-.005,.014,sweep);',
-    '  float pulseArea=home ? 1.-.94*smoothstep(.46,.56,q.y) : 1.;',
-    '  float scan=(leading*(.75+1.30*packet)+tail*.56)*pulseArea;',
-    '  if(closeup) scan*=.52;',
-    '  vec2 cursor=(uv-.5-pointer*.5)*vec2(5.0,6.2);',
-    '  float response=home || closeup ? 0. : pointerPresence*exp(-dot(cursor,cursor));',
-    '  float beam=.36+.64*bell(phase/(.20+.20*sqrt(emission)+.15*leading*packet*pulseArea));',
-    '  float aperture=closeup ? 1. : (.965+.035*cos(6.2831853*glassUV.x*viewport.x/2.65));',
     '  float logoGlow=home ? bell((q.y-.32)/.18) : 0.;',
-    '  float spread=diffuse*(.44+.38*logoGlow)+halo*(.31+.25*logoGlow);',
-    '  if(closeup) spread*=.58;',
-    '  float vignette=max(.52,1.-.072*radius-.066*radius*radius);',
-    '  float value=(emission*beam*aperture*(1.+scan*.56+response*.82)',
-    '    +spread*(1.+scan*1.22+response*1.75))*vignette;',
-    '  value+=halo*leading*packet*pulseArea*.20*vignette;',
+    '  float rail=smoothstep(.004,.045,max(ink.b-ink.g,diffuse.b-diffuse.g));',
+    '  float accent=home ? 1.-.94*smoothstep(.46,.56,q.y) : smoothstep(.015,.28,diffuse.g);',
+    '  float highlight=max(accent,rail);',
+    '  float scan=(leading*(.77+1.17*packet)+tail*.57)*(.17+.81*highlight);',
+    '  if(closeup) scan*=.35;',
+    '  vec2 cursor=(uv-.5-pointer*.5)*vec2(5.6,6.6);',
+    '  float response=home || closeup ? 0. : pointerPresence*exp(-dot(cursor,cursor));',
+    '  response*=1.-.70*plate;',
+    '  scan*=1.-.78*plate;',
+    '  float lineDepth=.38+.235*max(highlight,home ? .86 : 0.);',
+    '  float beam=1.-lineDepth+lineDepth*bell(phase/(.204+.19*sqrt(emission)+.074*scan));',
+    '  float aperture=closeup ? 1. : (.964+.036*cos(6.2831853*glassUV.x*viewport.x/2.65));',
+    '  float spread=diffuse.r*.30+halo.r*.18+diffuse.g*.18+halo.g*.16;',
+    '  if(home) spread+=logoGlow*(.36*diffuse.r+.27*halo.r);',
+    '  if(closeup) spread*=.48;',
+    '  float vignette=max(.54,1.-.072*radius-.061*radius*radius);',
+    '  float value=(emission*beam*aperture*(1.+scan*.53+response*.58)',
+    '    +spread*(1.+scan*1.08+response*1.28))*vignette;',
+    '  value+=(halo.g*scan*.12+rail*leading*packet*.048)*vignette;',
+    '  if(!closeup){',
+    // Slightly displaced inner reflection is strongest along the curved rim.
+    '    vec2 offset=(n*vec2(2.6,1.85)+vec2(.5,.35)-pointer*.37)*texel;',
+    '    float reflection=textureLod(signalTex,clampedUV-offset*vec2(signalX.x,signalY.x),1.4).g;',
+    '    float glass=bell((uv.x+.39*uv.y-.32-pointer.x*.037)/.29)*bell((uv.y+.15-pointer.y*.03)/.40);',
+    '    float edgeLight=bell((length(n*vec2(.78,.88))-.99)/.068)*max(0.,.34-uv.y);',
+    '    value+=(reflection*(.015+.058*smoothstep(.15,1.7,radius))*glowBounds',
+    '           +(.012*glass+.018*edgeLight)*(1.+.20*grain))*(1.-.86*backing);',
+    '    value+=halo.g*(.045+.05*response)*vignette;',
+    '  }',
+    '  value*=diskLight;',
     '  float structure=0.;',
     '  if(!home && all(greaterThan(panel.zw,panel.xy))',
     '    && all(greaterThanEqual(q,panel.xy)) && all(lessThanEqual(q,panel.zw))){',
@@ -264,8 +326,8 @@ window.createCrt = function createCrt(root,{closeup=false,bendScale=1,pointerSur
     '    float middle=1.-smoothstep(.043,.065,abs(p.x/extent.x-.5));',
     '    float frame=bell(rim.y/(1.12+.85*response))*max(horizontal,middle*.44)',
     '      +bell(rim.x/(1.12+.85*response))*vertical;',
-    '    float frameLight=frame*(.19+.26*response);',
-    '    float panelStructure=frameLight+panelGraticule(p,extent)*(1.+.35*response);',
+    '    float frameLight=frame*(.235+.38*response+.12*leading);',
+    '    float panelStructure=frameLight+panelGraticule(p,extent)*(1.+.48*response)*(1.-.96*backing);',
     '    float frontier=writeEdge.x;',
     '    float gate=1.-smoothstep(writeEdge.y,writeEdge.z,q.x);',
     '    float peak=.55+.45*pow(.5+.5*sin(panelRefresh*31.),2.);',
@@ -274,7 +336,10 @@ window.createCrt = function createCrt(root,{closeup=false,bendScale=1,pointerSur
     '    float writeGain=1.+writeHead*(.8+peak)+afterglow*.32;',
     '    float interior=smoothstep(9.,32.,edgeDistance);',
     '    float trace=writeHead*interior*beam*(.012+.026*peak);',
-    '    if(!entering && panelRefresh<1. && all(greaterThanEqual(q,writeBounds.xy)) && all(lessThanEqual(q,writeBounds.zw))) value=value*gate*writeGain+trace;',
+    '    if(!entering && panelRefresh<1. && all(greaterThanEqual(q,writeBounds.xy)) && all(lessThanEqual(q,writeBounds.zw))){',
+    '      value=value*gate*writeGain+trace;',
+    '      backing*=gate;',
+    '    }',
     '    structure=panelStructure*(.90+.10*bell(phase/.30));',
     '  }',
     '  value=clamp((value+structure)*(1.+squeeze*.85),0.,1.45);',
@@ -308,7 +373,8 @@ window.createCrt = function createCrt(root,{closeup=false,bendScale=1,pointerSur
     '  }',
     '  float terrain=home ? smoothstep(.62,.79,q.y)*.94*power*rasterMask*returnCurtain : 0.;',
     '  if(closeup) value=max(value*.88,sharp*.70);',
-    '  color=phosphor(value,terrain);',
+    '  if(entering) backing*=1.-smoothstep(writeEdge.y,writeEdge.z,q.x);',
+    '  color=phosphor(value,max(terrain,backing*.91*power*rasterMask*returnCurtain));',
     '}'
   ].join('\n');
 
@@ -332,9 +398,13 @@ window.createCrt = function createCrt(root,{closeup=false,bendScale=1,pointerSur
   gl.useProgram(program);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   const uniforms = Object.fromEntries(
-    ['size','viewport','pointer','pointerPresence','panel','writeBounds','writeEdge','panelRefresh','elapsed','power','home','closeup','signalTex','signalX','signalY','entryTime','returnTime','entryCaret','bend','artwork']
+    ['size','viewport','raster','reading','pointer','pointerPresence','panel','writeBounds','writeEdge','panelRefresh','elapsed','power','home','closeup','signalTex','signalX','signalY','entryTime','returnTime','entryCaret','bend','artwork']
       .map(name => [name, gl.getUniformLocation(program, name)])
   );
+  if (directory) {
+    uniforms.diskFrame=gl.getUniformLocation(program,'diskFrame[0]');
+    uniforms.diskPose=gl.getUniformLocation(program,'diskPose[0]');
+  }
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -345,6 +415,7 @@ window.createCrt = function createCrt(root,{closeup=false,bendScale=1,pointerSur
   gl.uniform2f(uniforms.signalY,1,0);
   const home = root.id === 'zoea-monitor';
   gl.uniform1i(uniforms.home, home ? 1 : 0);
+  gl.uniform1f(uniforms.raster,geometry.raster);
   gl.uniform1i(uniforms.closeup, closeup ? 1 : 0);
 
   canvas.className = 'crt-live';
@@ -388,10 +459,13 @@ window.createCrt = function createCrt(root,{closeup=false,bendScale=1,pointerSur
     }
     const bend = geometry.bend*bendScale, tilt = geometry.tilt;
     const pointerX = x*tilt, pointerY = y*tilt;
-    updateHitAreas?.(pointerX,pointerY,bend);
+    updateHitAreas?.(pointerX,pointerY,bend,now);
     const redraw = lastScene === -Infinity || (animateSignal && !reduced.matches && now-lastScene >= 15);
     if (renderScene && (holdScene ? !textureWidth : redraw)) {
       const still = reduced.matches;
+      if (!home && !closeup) {
+        gl.uniform1i(uniforms.reading,root.dataset.view==='about' || root.hasAttribute('data-file-open') ? 1 : 0);
+      }
       upload(renderScene(still ? 0 : seconds, pointerX, pointerY, still));
       lastScene = now;
     }
@@ -497,6 +571,11 @@ window.createCrt = function createCrt(root,{closeup=false,bendScale=1,pointerSur
     setSignalY(scale,offset) { gl.uniform2f(uniforms.signalY,scale,offset); },
     setPanel(bounds) { panelBounds = bounds; },
     setArtworkBounds(bounds) { gl.uniform4fv(uniforms.artwork,bounds); },
+    setDiskPlanes(frames,poses) {
+      gl.uniform4fv(uniforms.diskFrame,frames);
+      gl.uniform4fv(uniforms.diskPose,poses);
+      schedule();
+    },
     setHitAreaUpdater(update) { updateHitAreas = update; },
     setPanelMediaUpdater(update) { updatePanelMedia = update; },
     setEntryCaret(bounds) { entryCaret = bounds; },

@@ -60,7 +60,7 @@
       const privateToggle = archive.querySelector('[data-group="private"]');
       const groupToggle = active.closest('.dossier-group')?.querySelector('.dossier-group-toggle[aria-expanded="true"]');
       const file = archive.querySelector('.file-properties:not([hidden])');
-      if (file) file.querySelector('.file-action').click();
+      if (file) file.querySelector('.file-actions > a').click();
       else if (groupToggle) {
         groupToggle.click();
         groupToggle.focus();

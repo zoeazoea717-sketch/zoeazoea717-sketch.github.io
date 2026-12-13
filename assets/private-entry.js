@@ -131,6 +131,7 @@
     if (!still && lastPaint) elapsed += Math.min((now - lastPaint) / 1000, .18);
     lastPaint = now;
     const time = still ? 0 : elapsed * 1.05 / window.crtGeometry.durationScale;
+    const front = still ? -1 : (time*.215+.25)%1.42-.18;
     const travel = .49 * Math.sin(time * .43) + .17 * Math.sin(time * .91);
     const {width, height, rows, occlusion} = layout;
     const horizon = height * .437;
@@ -202,9 +203,11 @@
         const distance = (point.y - horizon) / (height * .24);
         const band = Math.sin(z * .44 + point.worldX * .24 - time * 1.6) / .20;
         const face = Math.max(-.19, Math.min(.24, slope * .18));
-        const light = Math.max(.05, .21 + .18 * point.pool + .16 * Math.exp(-distance * distance)
-          + face + .09 * point.height + .19 * Math.exp(-band * band));
-        const intensity = Math.min(1, light * (.66 + .48 * point.grain));
+        const light = Math.max(.05, .225 + .17 * point.pool + .15 * Math.exp(-distance * distance)
+          + face + .12 * point.height + .16 * Math.exp(-band * band)
+          + .37 * window.crtGeometry.ridgeLight(point.x/width,point.height,front));
+        const distanceGain = .76 + .24 * Math.min(1, Math.max(0, (perspective / height - .024) / .105));
+        const intensity = Math.min(1, light * distanceGain * (.69 + .51 * point.grain));
         if (row.distant || step < 4.0 || point.grain > .80) {
           trace(gpu, a, point, intensity * (row.distant ? .78 : step < 4.0 ? .67 : .36));
         }
@@ -216,7 +219,7 @@
         stamp(gpu, sprite, glyph, x, y, intensity);
         if (step > 5.2 && point.grain > .46) {
           const echo = (glyphs.length - 1 - first + tick + glyphs.length) % glyphs.length;
-          stamp(gpu, sprite, echo, x + .8, y + row.size * .65, intensity * .40);
+          stamp(gpu, sprite, echo, x + .8, y + row.size * .65, intensity * .375);
         }
       }
     }

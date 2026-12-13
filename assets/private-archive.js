@@ -6,14 +6,13 @@
   const projectGrid = directory.querySelector('#dossier-student-projects');
   const profile = document.getElementById('dossier-reader');
   const profileContent = profile.querySelector('.dossier-profile-content');
-  const viewer = document.getElementById('dossier-lightbox');
+  const viewer = document.getElementById('work-detail');
   const original = viewer.querySelector('.dossier-original');
   const enlarge = viewer.querySelector('.dossier-zoom-toggle');
-  const details = document.getElementById('dossier-details');
-  const infoToggle = viewer.querySelector('.dossier-toggle-info');
   const film = viewer.querySelector('.dossier-film');
-  const publicButton = root.querySelector('#public-projects [data-project="dragon-girl"] button');
-  const publicLinks = viewer.querySelectorAll('.dossier-public-link');
+  const caption = viewer.querySelector('.dossier-image-caption');
+  const publicButton = root.querySelector('#public-projects [data-project="dragon-girl"] .dossier-card-open');
+  const publicLinks = viewer.querySelector('.file-download-group');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const dragonGirl = {
     id: 'dragon-girl',
@@ -48,8 +47,8 @@
   const zh = () => !document.documentElement.lang.startsWith('en');
   const copy = (chinese, english) => zh() ? chinese : english;
   const read = value => zh() ? value.zh : value.en;
-  let key, dossier, viewerWork, profileWindow, imageWindow;
-  let viewerPosition = 0, viewerOpener;
+  let key, dossier, viewerWork, profileWindow;
+  let viewerPosition = 0;
   let gridRevision = 0, viewerRevision = 0, filmRevision = 0;
 
   function el(tag, className, value) {
@@ -158,21 +157,17 @@
       const title = read(work.title);
       const cardEl = el('article','dossier-card');
       cardEl.dataset.project = work.id;
-      const corners = el('i','dossier-corners');
-      corners.setAttribute('aria-hidden','true');
+      const face = el('span','disk-face');
 
-      const openBtn = el('button','dossier-card-open');
-      openBtn.type = 'button';
+      const openBtn = el('a','dossier-card-open');
+      openBtn.href = '#projects/works/private/'+String(index+1).padStart(2,'0');
       openBtn.dataset.dossierControl = '';
-      openBtn.setAttribute('aria-haspopup','dialog');
-      openBtn.setAttribute('aria-controls','dossier-lightbox');
+      openBtn.dataset.diskId = 'ST-'+String(index+1).padStart(2,'0');
       openBtn.setAttribute('aria-label',copy('查看作品','View artwork')+' · '+title+' · '+captionText(item));
       openBtn.setAttribute('aria-busy','true');
 
       const media = el('span','dossier-card-media');
       const copyBox = el('span','dossier-card-copy');
-      const num = el('span','dossier-card-number',String(index+1).padStart(2,'0'));
-      num.dataset.worksText = '';
       const tagText = work.tag ? read(work.tag) : (work.film?.duration || '');
       const tag = el('span','dossier-card-tag',tagText);
       tag.dataset.worksText = '';
@@ -180,19 +175,15 @@
       name.dataset.worksText = '';
       const kind = el('span','dossier-card-kind',read(work.subtitle || work.medium));
       kind.dataset.worksText = '';
-      const pins = el('i','dossier-metal dossier-pins');
-      pins.setAttribute('aria-hidden','true');
-      copyBox.append(num,tag,name,kind,pins);
+      copyBox.append(tag,kind);
+      face.append(media,copyBox);
 
       const hit = el('span','dossier-surface-hit dossier-card-hit');
       hit.setAttribute('aria-hidden','true');
-      openBtn.append(media,copyBox,hit);
-      cardEl.append(corners,openBtn);
-
-      openBtn.addEventListener('click',()=>openPicture(openBtn,work));
+      openBtn.append(face,name,hit);
+      cardEl.append(openBtn);
 
       projectGrid.append(cardEl);
-      if (viewer.open && viewerWork===work) viewerOpener = openBtn;
       loadImage(item).then(image=>{
         if (revision!==gridRevision) return;
         openBtn.setAttribute('aria-busy','false');
@@ -224,37 +215,45 @@
     return image;
   }
 
+  function mediaLayout() {
+    root.dispatchEvent(new Event('work-layout'));
+  }
+
   function showViewerFrame() {
     const work = viewerWork;
-    if (!work || !viewer.open) return;
+    if (!work) return;
     const items = frames(work);
     const item = items[viewerPosition];
     if (player.hidden) viewer.style.setProperty('--art-ratio',item.width/item.height);
     enlarge.disabled = true;
-    viewer.querySelector('h2').textContent = read(work.title);
+    viewer.toggleAttribute('data-public',work===dragonGirl);
+    viewer.querySelector('.file-spec').textContent = work===dragonGirl ? 'SPEC // v1.0.1' : 'ART // '+countText(viewerPosition,items.length);
     viewer.querySelector('.dossier-frame-count').textContent = countText(viewerPosition,items.length);
-    viewer.querySelector('.dossier-image-caption').textContent = captionText(item);
     for (const button of viewer.querySelectorAll('[data-step]')) button.disabled = items.length<2;
     viewer.querySelector('.dossier-pagination').hidden = items.length===1;
-    for (const link of publicLinks) link.hidden = work!==dragonGirl;
+    publicLinks.hidden = work!==dragonGirl;
     const clip = filmFor(work,viewerPosition);
+    caption.textContent = player.hidden ? captionText(item) : playLabel(clip);
+    player.querySelector('video')?.setAttribute('aria-label',read(work.title));
     film.hidden = !clip;
-    if (clip && player.hidden && !film.disabled) film.textContent = '▶　'+playLabel(clip);
-    updateInfoLabels();
+    if (clip) film.textContent = player.hidden ? '▶　'+playLabel(clip) :
+      film.disabled ? copy('正在载入…','Loading…') : copy('返回原图','Back to image');
     updateDetails();
     const revision = ++viewerRevision;
     original.setAttribute('aria-busy','true');
     loadImage(item).then(image=>{
-      if (revision!==viewerRevision || !viewer.open) return;
+      if (revision!==viewerRevision || !viewerWork) return;
       if (item.object) image.dataset.object = item.object;
       original.querySelector('img').replaceWith(image);
       original.setAttribute('aria-busy','false');
       enlarge.disabled = false;
+      mediaLayout();
     }).catch(()=>{
-      if (revision!==viewerRevision || !viewer.open) return;
+      if (revision!==viewerRevision || !viewerWork) return;
       original.querySelector('img').removeAttribute('src');
       original.setAttribute('aria-busy','false');
-      viewer.querySelector('.dossier-image-caption').textContent = copy('画面未载入，点击原图重试','Image unavailable. Select the image to retry.');
+      caption.textContent = copy('画面未载入，点击原图重试','Image unavailable. Select the image to retry.');
+      mediaLayout();
     });
   }
 
@@ -266,6 +265,7 @@
     stopFilm();
     viewerPosition = (viewerPosition+step+total)%total;
     showViewerFrame();
+    mediaLayout();
   }
 
   function section(title,value) {
@@ -323,56 +323,26 @@
 
   function updateDetails() {
     const work = viewerWork;
-    if (!work) return;
-    const pane = details.querySelector('.dossier-details-copy');
+    const pane = viewer.querySelector('.dossier-details-copy');
     const frame = frames(work)[viewerPosition];
-    const introduction = el('div','dossier-copy');
-    introduction.append(el('p','',read(work.description)));
-    pane.replaceChildren(el('p','dossier-kind',read(work.medium)),el('h3','dossier-work-title',read(frame.title || frame.caption)),el('p','dossier-meta',read(work.meta)),introduction);
-    if (work.role) pane.append(section(copy('我的分工','My contribution'),read(work.role)));
-    for (const [title,body] of work.sections || []) pane.append(section(read(title),read(body)));
+    const content = [el('h3','dossier-kind',read(work.medium)),el('p','dossier-meta',read(work.meta))];
+    if (frame.title && read(frame.title)!==read(frame.caption)) content.push(el('h3','dossier-work-title',read(frame.title)));
+    content.push(el('p','',read(work.description)));
+    function addSection(heading,paragraph) {
+      content.push(el('h3','',heading),el('p','',paragraph));
+    }
+    if (work.role) addSection(copy('我的分工','My contribution'),read(work.role));
+    for (const [title,body] of work.sections || []) addSection(read(title),read(body));
     if (work.awards?.length) {
-      const awards = el('section','dossier-copy');
-      const list = el('ul');
-      for (const award of work.awards) list.append(el('li','',read(award)));
-      awards.append(el('h3','',copy('团队获奖','Team awards')),list);
-      pane.append(awards);
+      content.push(el('h3','',copy('团队获奖','Team awards')));
+      for (const award of work.awards) content.push(el('p','',read(award)));
     }
-  }
-
-  function updateInfoLabels() {
-    const open = viewer.hasAttribute('data-details');
-    const action = open ? copy('收起介绍','Hide details') : copy('作品介绍','Project details');
-    infoToggle.textContent = action+(open ? '　×' : '　→');
-    infoToggle.setAttribute('aria-expanded',String(open));
-  }
-
-  function setDetails(open,moveFocus=false) {
-    viewer.toggleAttribute('data-details',open);
-    details.inert = !open;
-    details.setAttribute('aria-hidden',String(!open));
-    updateInfoLabels();
-    if (open) {
-      details.scrollTop = 0;
-      if (getComputedStyle(details).position==='relative') {
-        const body = details.parentElement;
-        body.scrollTop = Math.max(0,details.offsetTop - body.clientHeight*.45);
-      }
-      if (moveFocus) details.focus({preventScroll:true});
-    } else {
-      details.parentElement.scrollTop = 0;
-      if (moveFocus) infoToggle.focus({preventScroll:true});
-    }
-  }
-
-  function toggleDetails() {
-    const open = !viewer.hasAttribute('data-details');
-    setDetails(open,document.documentElement.dataset.input==='keyboard');
-    root.dispatchEvent(new CustomEvent('dossier-action',{detail:open ? 'expand' : 'collapse'}));
+    for (const node of content) node.dataset.fileText = '';
+    pane.replaceChildren(...content);
   }
 
   function clipLabel(clip) {
-    if (clip.kind==='actions') return copy('动作预览','Preview animations');
+    if (clip.kind==='actions') return copy('动作预览','Play demo');
     return clip.kind==='model' ? copy('播放展示','Play study') : copy('播放短片','Play film');
   }
 
@@ -394,9 +364,10 @@
     film.disabled = false;
     viewer.removeAttribute('data-playing');
     const work = viewerWork;
-    if (work && viewer.open) {
+    if (work) {
       const frame = frames(work)[viewerPosition];
-      if (frame) viewer.style.setProperty('--art-ratio',frame.width/frame.height);
+      viewer.style.setProperty('--art-ratio',frame.width/frame.height);
+      caption.textContent = captionText(frame);
       const clip = filmFor(work,viewerPosition);
       if (clip) film.textContent = '▶　'+playLabel(clip);
     }
@@ -405,11 +376,11 @@
   async function playFilm() {
     const work = viewerWork;
     const clip = filmFor(work,viewerPosition);
-    if (!clip || !viewer.open) return;
+    if (!clip) return;
     const revision = ++filmRevision;
-    setDetails(false);
     viewer.setAttribute('data-playing','');
-    viewer.style.setProperty('--art-ratio',16/9);
+    if (work!==dragonGirl) viewer.style.setProperty('--art-ratio',16/9);
+    caption.textContent = playLabel(clip);
     original.hidden = true;
     player.hidden = false;
     const loading = el('p','dossier-player-status',copy('正在载入短片…','Loading film…'));
@@ -417,31 +388,36 @@
     player.replaceChildren(loading);
     film.disabled = true;
     film.textContent = copy('正在载入…','Loading…');
+    mediaLayout();
     try {
       const url = clip.source ? clip.source() : await resourceURL(clip);
-      if (revision!==filmRevision || !viewer.open || work!==viewerWork) return;
+      if (revision!==filmRevision || work!==viewerWork) return;
       const video = el('video');
       video.controls = true;
       video.playsInline = true;
       video.addEventListener('loadedmetadata',()=>{
-        if (revision===filmRevision && video.videoHeight) viewer.style.setProperty('--art-ratio',video.videoWidth/video.videoHeight);
+        if (revision!==filmRevision || !video.videoHeight) return;
+        viewer.style.setProperty('--art-ratio',video.videoWidth/video.videoHeight);
+        mediaLayout();
       },{once:true});
       video.src = url;
       video.setAttribute('aria-label',read(work.title));
       player.replaceChildren(video);
       film.disabled = false;
       film.textContent = copy('返回原图','Back to image');
+      mediaLayout();
       video.play().catch(()=>{});
       video.focus({preventScroll:true});
     } catch {
       if (revision!==filmRevision) return;
       stopFilm();
       film.textContent = copy('重试播放','Retry film');
+      mediaLayout();
     }
   }
   film.addEventListener('click',()=>{
     if (player.hidden) playFilm();
-    else stopFilm();
+    else { stopFilm(); mediaLayout(); }
   });
 
   resume.addEventListener('click',()=>{
@@ -450,56 +426,60 @@
     renderProfile();
     profileContent.scrollTop = 0;
   });
-  function openPicture(opener,work) {
-    if (viewer.open) return;
-    viewerWork = work;
-    viewerOpener = opener;
-    viewerPosition = 0;
-    imageWindow();
-    setDetails(false);
-    showViewerFrame();
+  function clearWork() {
+    ++viewerRevision;
+    viewerWork = null;
+    stopFilm();
+    original.replaceChildren(el('img'));
+    viewer.querySelector('.dossier-details-copy').replaceChildren();
+    caption.textContent = '';
+    viewer.hidden = true;
   }
-  publicButton?.addEventListener('click',()=>openPicture(publicButton,dragonGirl));
+
+  // Only resolve a numbered work against the currently unlocked catalog.
+  function showWork(path) {
+    const work = publicButton.hash==='#'+path ? dragonGirl :
+      window.zoeaRoutes.isStudent(path) ? dossier?.projects[Number(path.split('/').pop())-1] : null;
+    if (viewerWork!==work) {
+      if (viewerWork) clearWork();
+      if (work) {
+        viewerWork = work;
+        viewerPosition = 0;
+        viewer.hidden = false;
+        viewer.dataset.fileId = work===dragonGirl ? work.id : 'ST-'+path.split('/').pop();
+        viewer.querySelector('.file-actions > a').href = work===dragonGirl ? '#projects/works' : '#projects/works/private';
+        showViewerFrame();
+      }
+    }
+    return work ? viewer : null;
+  }
+
   reducedMotion.addEventListener('change',()=>{
-    if (viewer.open && viewerWork===dragonGirl && player.hidden) showViewerFrame();
+    if (viewerWork===dragonGirl) showViewerFrame();
   });
   original.addEventListener('click',()=>{
-    if (original.getAttribute('aria-busy')==='true') return;
-    if (!original.querySelector('img').hasAttribute('src')) showViewerFrame();
+    if (original.getAttribute('aria-busy')!=='true' && !original.querySelector('img').hasAttribute('src')) showViewerFrame();
   });
-  infoToggle.addEventListener('click',toggleDetails);
   for (const button of viewer.querySelectorAll('[data-step]')) button.addEventListener('click',()=>changeFrame(Number(button.dataset.step)));
-  viewer.addEventListener('keydown',event=>{
-    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.closest('video,aside')) return;
-    if (event.key!=='ArrowLeft' && event.key!=='ArrowRight') return;
+  root.addEventListener('keydown',event=>{
+    if (!viewerWork || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        event.target.closest('dialog') || document.fullscreenElement) return;
+    if (event.key==='Escape' && !player.hidden) {
+      event.preventDefault();
+      if (!event.repeat) {
+        stopFilm();
+        mediaLayout();
+        film.focus({preventScroll:true});
+        root.dispatchEvent(new CustomEvent('dossier-action',{detail:'collapse'}));
+      }
+      return;
+    }
+    if (event.target.closest('video') || frames(viewerWork).length<2 ||
+        (event.key!=='ArrowLeft' && event.key!=='ArrowRight')) return;
+    if (!event.target.closest('.work-gallery,#zoea-heading')) return;
     event.preventDefault();
     changeFrame(event.key==='ArrowRight' ? 1 : -1);
     root.dispatchEvent(new CustomEvent('dossier-action',{detail:'select'}));
-  });
-
-  viewer.addEventListener('cancel',event=>{
-    if (document.fullscreenElement) return;
-    if (!player.hidden || viewer.hasAttribute('data-details')) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      if (!player.hidden) { stopFilm(); film.focus({preventScroll:true}); }
-      else setDetails(false,true);
-      root.dispatchEvent(new CustomEvent('dossier-action',{detail:'collapse'}));
-    }
-  });
-  viewer.addEventListener('close',()=>{
-    if (viewer.open) return;
-    ++viewerRevision;
-    stopFilm();
-    setDetails(false);
-    const image = original.querySelector('img');
-    image.removeAttribute('src');
-    image.removeAttribute('data-object');
-    image.alt = '';
-    details.querySelector('.dossier-details-copy').replaceChildren();
-    if (viewerOpener?.getClientRects().length) viewerOpener.focus({preventScroll:true});
-    viewerWork = null;
-    viewerOpener = null;
   });
   profile.addEventListener('close',()=>{
     if (profile.open) return;
@@ -526,14 +506,12 @@
     ++gridRevision;
     ++viewerRevision;
     if (profile.open) profile.close();
-    if (viewer.open) viewer.close();
-    stopFilm();
-    key = dossier = viewerWork = null;
+    if (viewerWork) clearWork();
+    key = dossier = null;
     byline.textContent = '';
     projectGrid.replaceChildren();
     film.textContent = '';
-    for (const element of root.querySelectorAll('.dossier-frame-count,.dossier-image-caption,#dossier-lightbox-title,.dossier-details-copy,.dossier-profile-content')) element.replaceChildren();
-    viewerOpener = null;
+    for (const element of root.querySelectorAll('.dossier-frame-count,.dossier-image-caption,.dossier-details-copy,.dossier-profile-content')) element.replaceChildren();
     for (const promise of resources.values()) promise.then(url=>URL.revokeObjectURL(url)).catch(()=>{});
     resources.clear();
     try { sessionStorage.removeItem(sessionName); } catch {}
@@ -544,13 +522,12 @@
     root.dispatchEvent(new Event('dossier-lock'));
   });
   root.addEventListener('crt-view',()=>{
-    if (viewer.open) viewer.close();
     if (profile.open) profile.close();
   });
   document.addEventListener('zoea-language-change',()=>{
     if (dossier) buildIndex();
     if (profile.open) renderProfile();
-    if (viewer.open) showViewerFrame();
+    if (viewerWork) showViewerFrame();
   });
-  window.zoeaDossier = {unlock,restore,lock,bindWindows(showProfile,showImage) { profileWindow=showProfile; imageWindow=showImage; }};
+  window.zoeaDossier = {unlock,restore,lock,showWork,bindProfile(showProfile) { profileWindow=showProfile; }};
 })();

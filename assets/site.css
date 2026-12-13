@@ -1,20 +1,24 @@
 html {
   color-scheme: dark;
   background:
-    radial-gradient(ellipse 68% 58% at 24% 26%, #29140a 0%, transparent 68%),
-    radial-gradient(ellipse 92% 86% at 50% 50%, #150b06 0%, #0d0704 72%, #070302 100%);
+    radial-gradient(ellipse 65% 26% at 28% 1%, #d98c4811, transparent 92%),
+    radial-gradient(ellipse 66% 57% at 25% 28%, #291409, transparent 72%),
+    radial-gradient(ellipse 88% 82% at 50% 49%, #180c06, #0e0704 72%, #070302);
   background-color: #0d0704;
   background-attachment: fixed;
   scrollbar-width: thin;
   scrollbar-color: #9a623360 #0b0603;
   --terminal-font: 'Lucida Console','Courier New','Microsoft YaHei UI',monospace;
   --crt-text-scale: 1;
+  --crt-raster: 3px;
+  --crt-bar: linear-gradient(180deg,#ffc47d5e,transparent 2px,#16090226 70%,#f7ab5e18),
+    repeating-linear-gradient(0deg, #ffc2811c 0 1px, transparent 1px var(--crt-raster)),
+    linear-gradient(100deg, #95501c7d, #622f1255 55%, #421e0d38);
   --crt-duration-scale: 2;
 }
 html::-webkit-scrollbar,
 #zoea-archive .asset-glass::-webkit-scrollbar,
 #zoea-archive .dossier-profile-content::-webkit-scrollbar,
-#zoea-archive #dossier-details::-webkit-scrollbar,
 #zoea-archive #dossier-entry::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -22,14 +26,12 @@ html::-webkit-scrollbar,
 html::-webkit-scrollbar-track,
 #zoea-archive .asset-glass::-webkit-scrollbar-track,
 #zoea-archive .dossier-profile-content::-webkit-scrollbar-track,
-#zoea-archive #dossier-details::-webkit-scrollbar-track,
 #zoea-archive #dossier-entry::-webkit-scrollbar-track {
   background: #0b0603;
 }
 html::-webkit-scrollbar-thumb,
 #zoea-archive .asset-glass::-webkit-scrollbar-thumb,
 #zoea-archive .dossier-profile-content::-webkit-scrollbar-thumb,
-#zoea-archive #dossier-details::-webkit-scrollbar-thumb,
 #zoea-archive #dossier-entry::-webkit-scrollbar-thumb {
   background: linear-gradient(180deg, #8c562848, #c783436e 50%, #8c562848);
   border-left: 1px solid #1c0e06;
@@ -37,7 +39,6 @@ html::-webkit-scrollbar-thumb,
 html::-webkit-scrollbar-thumb:hover,
 #zoea-archive .asset-glass::-webkit-scrollbar-thumb:hover,
 #zoea-archive .dossier-profile-content::-webkit-scrollbar-thumb:hover,
-#zoea-archive #dossier-details::-webkit-scrollbar-thumb:hover,
 #zoea-archive #dossier-entry::-webkit-scrollbar-thumb:hover {
   background: #d9914caa;
 }
@@ -49,7 +50,21 @@ body { margin: 0; }
 #crt-screen > [hidden] { display:none; }
 #crt-screen.crt-powering .crt-live-ready :is(.terminal,.portals,.crt-mute,.crt-language) { visibility:hidden; }
 #crt-backplane, #crt-streams {
-  position:fixed; inset:0; width:100%; height:100%; pointer-events:none;
+  /* A scrollbar appearing on entry must not regenerate the entire dot field. */
+  position:fixed; top:0; left:50%; transform:translateX(-50%);
+  width:100vw; height:100%; pointer-events:none;
+}
+/* Fixed on the glass, independent of the foreground's perspective and scrolling. */
+html[data-surface="home"] :is(#crt-backplane,#crt-streams) {
+  mask-image:radial-gradient(ellipse max(110px,14vw) 8vh at 50% 50%, transparent 30%, #000);
+}
+html[data-surface="directory"] #crt-streams { opacity:1; }
+html[data-surface="reading"] :is(#crt-backplane,#crt-streams) {
+  mask-image:linear-gradient(90deg,#000,#000a 14%,#0009 78%,#000);
+}
+html[data-surface="reading"] #crt-streams { opacity:.78; }
+@media (prefers-reduced-motion:no-preference) {
+  #crt-streams { transition:opacity .45s ease; }
 }
 a { color: inherit; text-decoration: none; }
 a:focus-visible { outline: 1px solid #ffd58c; outline-offset: 4px; }
