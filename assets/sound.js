@@ -2,7 +2,7 @@
   const muteButtons = [...document.querySelectorAll('.crt-mute')];
   const screen = document.getElementById('crt-screen');
   const archive = document.getElementById('zoea-archive');
-  const {isDetail} = window.zoeaRoutes;
+  const {isDetail,tileFor} = window.zoeaRoutes;
   const preference = 'zoea.crt.muted';
   const sounds = new Map();
   const icon = new Image();
@@ -24,7 +24,7 @@
       if (sounds.has(name)) continue;
       const audio = new Audio();
       audio.preload = 'auto';
-      audio.src = './assets/audio/'+name+'.wav';
+      audio.src = './assets/audio/'+name+'.wav?v=20261215';
       sounds.set(name,audio);
     }
   }
@@ -38,7 +38,68 @@
     }
   }
 
+  // Match the owner of the projected hit area, not its changing canvas/text children.
+  const hoverCues = [
+    ['.game-cartridge','hover_cart'],
+    ['#public-projects .dossier-card-open,.preview-thumb,.asset-enlarge,.asset-tabs button,.asset-original,.dossier-original,.dossier-film,.dossier-zoom-toggle,.dossier-zoom-reset,[data-step],[data-zoom-step],video[controls]','hover_glass'],
+    ['.file-tile,.dossier-card-open','hover_disk'],
+    ['.tool-disclosure,.dossier-group-toggle,.dossier-lock,.dossier-resume-launch,.preview-close,.about-contact,[aria-haspopup="dialog"]','hover_panel']
+  ];
+  const hoverSounds = ['hover_key',...hoverCues.map(([,name])=>name)];
+  const interactive = 'button,a[href],input:not([type="hidden"]),[role="button"],video[controls]';
+  let hovered, hoverTimer, hoverPlayer;
+  let lastHoverAt = -Infinity;
+
+  function cancelHover() {
+    clearTimeout(hoverTimer);
+    hoverPlayer?.pause();
+  }
+  function clearHover() {
+    hovered = null;
+    cancelHover();
+  }
+  function cueFor(control) {
+    return hoverCues.find(([selector])=>control.matches(selector))?.[1] ?? 'hover_key';
+  }
+  function trackHover(event) {
+    if (!event.isTrusted || event.pointerType!=='mouse' || event.buttons || muted || screen.inert) return;
+    const control = event.target.closest(interactive);
+    if (control===hovered) return;
+    clearTimeout(hoverTimer);
+    hovered = control;
+    if (!control || control.matches(':disabled,[aria-disabled="true"]')) return;
+    // Ignore fly-bys. A hover may replace another hover, never a click or a page cue.
+    const now = performance.now();
+    const delay = Math.max(38, lastHoverAt+110-now, lastCueAt+110-now);
+    hoverTimer = setTimeout(()=>{
+      if (hovered!==control || muted || document.hidden || screen.inert ||
+          !control.isConnected || !control.matches(':hover') ||
+          control.closest('[hidden],[inert],:disabled,[aria-disabled="true"]')) return;
+      const name = cueFor(control);
+      prepare([name]);
+      hoverPlayer?.pause();
+      hoverPlayer = sounds.get(name);
+      hoverPlayer.currentTime = 0;
+      hoverPlayer.play().catch(()=>{}); // Autoplay may require a first click in this tab.
+      lastHoverAt = performance.now();
+    },delay);
+  }
+  screen.addEventListener('pointermove',trackHover,{capture:true,passive:true});
+  screen.addEventListener('pointerout',event=>{
+    if (hovered && hovered.contains(event.target) &&
+        !(event.relatedTarget instanceof Node && hovered.contains(event.relatedTarget))) {
+      clearTimeout(hoverTimer);
+      hovered = null;
+    }
+  },true);
+  screen.addEventListener('pointerdown',cancelHover,true);
+  screen.addEventListener('pointercancel',clearHover,true);
+  window.addEventListener('blur',clearHover);
+  document.addEventListener('visibilitychange',clearHover);
+  archive.addEventListener('crt-view',clearHover,true);
+
   function play(name) {
+    cancelHover();
     prepare([name]);
     playing?.pause();
     playing = sounds.get(name);
@@ -67,7 +128,14 @@
   icon.addEventListener('load',refreshIcon);
   icon.src = './assets/sound-icon.svg';
 
-  const interactionSounds = ['enter','select','return','qq-open','qq-close','focus','expand','collapse','granted','denied','typing'];
+  function openCue(tile) {
+    if (tile?.matches('.game-cartridge')) return 'open_cart';
+    if (tile?.closest('#public-projects')) return 'open_slide';
+    if (tile?.matches('.file-tile,.dossier-card-open')) return 'open_disk';
+    return 'qq-open';
+  }
+
+  const interactionSounds = [...hoverSounds,'open_cart','open_slide','open_disk','enter','select','return','qq-open','qq-close','focus','expand','collapse','granted','denied','typing'];
   const dossierSounds = new Set(['expand','collapse','select']);
   for (const button of muteButtons) {
     button.addEventListener('click',()=>{
@@ -93,11 +161,12 @@
     if (event.button!==0 && !(event.button===1 && control.matches('a[href]'))) return;
     if (control.matches('.file-tile,.dossier-card-open,.file-action[href^="#projects/"]')) {
       // Opening another tab leaves this tab's route unchanged.
-      if (event.button===1 || event.ctrlKey || event.metaKey || event.shiftKey) play('qq-open');
+      if (event.button===1 || event.ctrlKey || event.metaKey || event.shiftKey) play(openCue(control));
       return;
     }
     if (isDetail(currentView) && control.matches('[data-page],[data-category]')) return;
-    if (control.matches('.terminal')) play('enter');
+    if (control.matches('.game-cartridge')) play(openCue(control));
+    else if (control.matches('.terminal')) play('enter');
     else if (control.matches('.wordmark')) play('return');
     else if (control.matches('.tool-disclosure,.dossier-group-toggle')) play(control.getAttribute('aria-expanded')==='true' ? 'collapse' : 'expand');
     else play('select');
@@ -129,7 +198,8 @@
     const previous = currentView;
     currentView = event.detail;
     if (muted || !previous || previous===currentView) return;
-    if (currentView!=='home' && (isDetail(previous) || isDetail(currentView))) play('qq-open');
+    if (isDetail(currentView)) play(openCue(tileFor(currentView)));
+    else if (currentView!=='home' && isDetail(previous)) play('qq-open');
     else if (archive.querySelector('#dossier-reader[open]')) play('qq-close');
   },{capture:true});
   archive.addEventListener('crt-dialog-toggle',event=>{
