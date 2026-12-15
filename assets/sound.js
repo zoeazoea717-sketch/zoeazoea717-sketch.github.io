@@ -24,7 +24,7 @@
       if (sounds.has(name)) continue;
       const audio = new Audio();
       audio.preload = 'auto';
-      audio.src = './assets/audio/'+name+'.wav?v=20261215';
+      audio.src = './assets/audio/'+name+'.wav?v=20261215c';
       sounds.set(name,audio);
     }
   }
@@ -41,14 +41,14 @@
   // Match the owner of the projected hit area, not its changing canvas/text children.
   const hoverCues = [
     ['.game-cartridge','hover_cart'],
-    ['#public-projects .dossier-card-open,.preview-thumb,.asset-enlarge,.asset-tabs button,.asset-original,.dossier-original,.dossier-film,.dossier-zoom-toggle,.dossier-zoom-reset,[data-step],[data-zoom-step],video[controls]','hover_glass'],
-    ['.file-tile,.dossier-card-open','hover_disk'],
+    ['.dossier-card-open,.preview-thumb,.asset-enlarge,.asset-tabs button,.asset-original,.dossier-original,.dossier-film,.dossier-zoom-toggle,.dossier-zoom-reset,[data-step],[data-zoom-step],video[controls]','hover_glass'],
+    ['.file-tile','hover_disk'],
     ['.tool-disclosure,.dossier-group-toggle,.dossier-lock,.dossier-resume-launch,.preview-close,.about-contact,[aria-haspopup="dialog"]','hover_panel']
   ];
   const hoverSounds = ['hover_key',...hoverCues.map(([,name])=>name)];
   const interactive = 'button,a[href],input:not([type="hidden"]),[role="button"],video[controls]';
   let hovered, hoverTimer, hoverPlayer;
-  let lastHoverAt = -Infinity;
+  let lastHoverAt = -Infinity, lastDiskAt = -Infinity;
 
   function cancelHover() {
     clearTimeout(hoverTimer);
@@ -70,18 +70,21 @@
     if (!control || control.matches(':disabled,[aria-disabled="true"]')) return;
     // Ignore fly-bys. A hover may replace another hover, never a click or a page cue.
     const now = performance.now();
-    const delay = Math.max(38, lastHoverAt+110-now, lastCueAt+110-now);
+    const name = cueFor(control);
+    // Let a fast sweep across a row of disks settle before the next tick.
+    const dwell = name==='hover_disk' ? Math.max(82,lastDiskAt+260-now) : 38;
+    const delay = Math.max(dwell, lastHoverAt+110-now, lastCueAt+110-now);
     hoverTimer = setTimeout(()=>{
       if (hovered!==control || muted || document.hidden || screen.inert ||
           !control.isConnected || !control.matches(':hover') ||
           control.closest('[hidden],[inert],:disabled,[aria-disabled="true"]')) return;
-      const name = cueFor(control);
       prepare([name]);
       hoverPlayer?.pause();
       hoverPlayer = sounds.get(name);
       hoverPlayer.currentTime = 0;
       hoverPlayer.play().catch(()=>{}); // Autoplay may require a first click in this tab.
       lastHoverAt = performance.now();
+      if (name==='hover_disk') lastDiskAt = lastHoverAt;
     },delay);
   }
   screen.addEventListener('pointermove',trackHover,{capture:true,passive:true});
@@ -130,8 +133,8 @@
 
   function openCue(tile) {
     if (tile?.matches('.game-cartridge')) return 'open_cart';
-    if (tile?.closest('#public-projects')) return 'open_slide';
-    if (tile?.matches('.file-tile,.dossier-card-open')) return 'open_disk';
+    if (tile?.matches('.dossier-card-open')) return 'open_slide';
+    if (tile?.matches('.file-tile')) return 'open_disk';
     return 'qq-open';
   }
 
