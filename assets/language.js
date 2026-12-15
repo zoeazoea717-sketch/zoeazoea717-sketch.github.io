@@ -83,8 +83,8 @@
     tools: 'Tools',
     games: 'Games',
     gameCartridges: 'Game cartridges',
-    emptyCartridge: 'Blank cartridge',
-    cartridgePreview: 'Blank cartridge, preview power-up',
+    shortDario: 'The Big Short: Short Dario',
+    playShortDario: 'Play The Big Short – Short Dario v1.11.0 in a new tab',
     programs: 'Programs',
     backToTools: 'Back to tools',
     backToWorks: 'Back to works',
@@ -191,6 +191,8 @@
   function apply() {
     document.documentElement.lang = language;
     for (const entry of entries) entry.update(text(entry.key,entry.chinese));
+    const dario = document.querySelector('.game-cartridge[data-disk-id="FC-01"]');
+    if (dario) dario.search = language==='en' ? '?lang=en' : '?lang=zh';
     const nextCode = language==='en' ? 'CN' : 'EN';
     const nextTitle = language==='en' ? 'Switch to Chinese' : '切换到英文';
     for (const button of buttons) {

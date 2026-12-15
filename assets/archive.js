@@ -347,7 +347,9 @@
     for (const control of root.querySelectorAll(diskSelector)) {
       const face=control.querySelector('.disk-face');
       if (!face?.getClientRects().length) continue;
-      faces.set(control,{...measureBox(face),serial:control.dataset.diskId,cartridge:control.matches('.game-cartridge')});
+      const box={...measureBox(face),serial:control.dataset.diskId};
+      if (control.matches('.game-cartridge')) box.cartridge=face.querySelector('img');
+      faces.set(control,box);
     }
     const emptySlots = [];
     for (const grid of root.querySelectorAll('.file-grid, .dossier-card-grid')) {
@@ -408,7 +410,7 @@
       staticWindows:[...root.querySelectorAll('.public-works-bar')]
         .filter(bar=>!bar.closest('dialog') && bar.getClientRects().length)
         .map(bar=>({box:measureBox(bar.parentElement),bar:measureBox(bar),status:gamesDirectory.contains(bar)
-          ? formatCount(gamesDirectory.querySelectorAll('.game-cartridge:not([data-placeholder])').length,'GAME','GAMES')
+          ? formatCount(gamesDirectory.querySelectorAll('.game-cartridge[href]').length,'GAME','GAMES')
           : formatCount(publicCount,'ENTRY','ENTRIES')})),
       groups:disclosures.filter(button=>button.getClientRects().length).map(button=>{
         const targetId = button.getAttribute('aria-controls');
@@ -1670,9 +1672,10 @@
       location.hash='projects/'+button.dataset.category;
     });
   });
-  // Only the empty sample replays on click. A tap needs a short hold without hover.
-  gamesDirectory.querySelector('.game-cartridge[data-placeholder]')?.addEventListener('click',event=>{
-    const control=event.currentTarget;
+  // Keep the power-up visible on touch without delaying native link activation.
+  gamesDirectory.addEventListener('click',event=>{
+    const control=event.target.closest('.game-cartridge');
+    if (!control) return;
     if (!hoverable.matches) {
       clearTimeout(tapTimer);
       tappedCartridge=control;
@@ -1698,6 +1701,14 @@
     root.addEventListener(event,updateLabelHighlight);
   }
   for (const img of contactImages) img.addEventListener('load',updateLabelHighlight);
+  for (const img of gamesDirectory.querySelectorAll('.disk-face img')) {
+    img.addEventListener('load',()=>{
+      if (root.hidden || gamesDirectory.hidden || !labelLayout) return;
+      if (!root.crtLive) return drawFallbackDisks();
+      refreshLabels?.();
+      root.crtLive.invalidate();
+    });
+  }
   geometry.fullscreen.addEventListener('change',render);
   document.addEventListener('fullscreenchange',render);
   // Opening a directory measures it synchronously. Skip the duplicate observer

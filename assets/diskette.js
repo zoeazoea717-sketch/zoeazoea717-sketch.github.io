@@ -58,62 +58,69 @@ window.zoeaDiskette = (() => {
     ctx.lineWidth=rim;
   }
 
-  // Half of a mirrored pixel sprite printed on the sample label.
-  const fighter = [
-    '        +',
-    '        #',
-    '       +#',
-    '       ##',
-    '       #.',
-    '    + #..',
-    '    # +#.',
-    ' +  # ##+',
-    ' # ######',
-    ' ###+#  #',
-    ' ##  ## +',
-    ' +   ++  '
-  ];
-  function drawCartridgeLabel(ctx,boost,{ink,rect,shine}) {
+  // Frame each half of the FC-01 poster along its printed diagonal. Rasterize
+  // once so the small label can share the CRT and flat Canvas render paths.
+  const inserts=new WeakMap();
+  function darioInsert(image) {
+    if (inserts.has(image)) return inserts.get(image);
+    const sheet=document.createElement('canvas');
+    sheet.width=472;
+    sheet.height=230;
+    const print=sheet.getContext('2d');
+    print.scale(4,4);
+    print.translate(-11,-10);
+    print.fillStyle='#160d05';
+    print.fillRect(11,10,118,57.5);
+    print.filter='grayscale(1) sepia(.72) contrast(1.06)';
+    print.drawImage(image,7.5,17.5,120,67.5);
+    print.clip(new Path2D('M86.7 10H129V68H68.1Z'));
+    print.globalAlpha=.9;
+    print.drawImage(image,13.8,10,115.2,64.8);
+    inserts.set(image,sheet);
+    return sheet;
+  }
+  // The price trace follows the underline on the left half of the artwork.
+  const ticker=new Path2D('M13.5 56.5L15.4 55.8H21L25.7 58L31 56L35 58L39.6 56.5L45 58.4L51 56.4L54.6 58.5L59 56.7L61 58L63 56.9L70.7 60.4');
+  const sparkle=new Path2D('M-1 1L-11 0L-1 -1L0 -7L1 -1L11 0L1 1L0 7Z');
+  function drawCartridgeLabel(ctx,image,boost,target,{ink,rect}) {
     ctx.save();
     ctx.clip(label);
-    rect(11,10,118,57.5,shine(11,10,118,57.5,[[0,10],[.52,4],[1,7]]));
-    // Diagonal ink bands stop at the edge of the paper.
-    ctx.save();
-    ctx.transform(1,0,-.68,1,0,0);
-    for (let i=0;i<3;i++) rect(39.6+i*8,10,6,57.5,29-i*7+boost*4);
-    rect(63,10,1,57.5,30+boost*6);
-    ctx.restore();
-    ctx.fillStyle=ink(49+boost*11);
+    rect(11,10,118,57.5,6);
+    if (image.naturalWidth) {
+      ctx.globalAlpha=.66+.075*boost;
+      ctx.drawImage(darioInsert(image),11,10,118,57.5);
+      ctx.globalAlpha=1;
+    }
+    // A short current pulse travels from the chart to the glint on the glasses.
+    if (boost>0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(12,54,60*Math.min(1,boost*1.6),9);
+      ctx.clip();
+      ctx.strokeStyle=ink(86);
+      ctx.lineWidth=1.45;
+      ctx.stroke(ticker);
+      ctx.restore();
+      const flash=target*Math.max(0,1-Math.abs(boost-.73)/.27);
+      if (flash>0) {
+        ctx.save();
+        ctx.translate(113.9,26.8);
+        ctx.rotate(-.15);
+        ctx.scale(flash,flash);
+        const glint=ctx.createRadialGradient(0,0,1,0,0,8);
+        glint.addColorStop(0,ink(100));
+        glint.addColorStop(1,'rgba(255,166,77,0)');
+        rect(-8,-8,16,16,glint);
+        ctx.fillStyle=ink(100);
+        ctx.fill(sparkle);
+        ctx.restore();
+      }
+    }
+    ctx.fillStyle=ink(52+boost*13);
     ctx.font='italic bold 7.2px Menlo, monospace';
     ctx.textAlign='right';
     ctx.textBaseline='middle';
-    ctx.fillText('8-BIT',124,59,26);
-    rect(101.5,63.2,22,.6,32+boost*6);
-    for (const [x,y,r] of [[49,29,2],[31,54,1],[57,17,1],[93,24,1],[108,35,2],[95,49,1]]) {
-      const cy=y+boost*(r===2?4:7);
-      rect(x-r*1.5,cy-1,r*3,2,43+boost*25);
-      if (r>1) rect(x-1,cy-3,2,6,43+boost*25);
-    }
-    ctx.translate(70,24-boost*5.5);
-    ctx.scale(2.5,2.5);
-    for (const side of [-1,1]) {
-      ctx.save();
-      ctx.scale(side,1);
-      if (boost>0) {
-        rect(2.5,12,1,4.5*boost,23+boost*35);
-        rect(3.5,12,1,3*boost,27+boost*35);
-        rect(2.5,12,2,1.5*boost,95);
-      }
-      for (let y=0;y<fighter.length;y++) {
-        const row=fighter[y];
-        for (let x=0;x<row.length;x++) {
-          if (row[x]===' ' || (side<0 && x===8)) continue;
-          const v=row[x]==='#' ? 81+boost*13 : row[x]==='+' ? 48+boost*10 : 10+boost*8;
-          rect(7.59-x,y+.09,.82,.82,v);
-        }
-      }
-      ctx.restore();
-    }
+    ctx.fillText('8-BIT',79,16.4,24);
     ctx.restore();
   }
 
@@ -136,7 +143,7 @@ window.zoeaDiskette = (() => {
     ctx.lineWidth=rim;
     ctx.stroke(cartridge);
     drawShellDetails(ctx,led,rim,paint);
-    drawCartridgeLabel(ctx,boost,paint);
+    drawCartridgeLabel(ctx,box.cartridge,boost,target,paint);
 
     // Reverse-print the serial directly on the label's diagonal foil stripe.
     ctx.save();

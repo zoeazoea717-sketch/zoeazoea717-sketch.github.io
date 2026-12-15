@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08121e">
+  <meta name="description" content="大空头：做空达里奥。四人可选的越肩像素街机，在 60 秒内把股价从 $83 压到零。">
+  <title>大空头：做空达里奥 v1.11.0</title>
+  <link rel="icon" type="image/png" href="assets/char_claude_portrait.png">
+  <link rel="preload" href="assets/title/big_short.png" as="image">
+  <link rel="preload" href="assets/title/short_dario.png" as="image">
+  <link rel="stylesheet" href="css/demo.css">
+  <script defer src="js/locale.js"></script>
+  <script defer src="js/assets.js" data-lossless="titleHall titleFrame titleDario titleMystery skyline roomShell podiumCenter partitionFar serverFar partitionMid serverMid officeDesk fileCabinet frontCounter windowDamage selfieClaude selfieGpt selfieDeepseek selfieGemini selfieDisguise cameraClaude cameraGpt cameraDeepseek cameraGemini cameraDisguise claudeBody safety kyc runner agi shield rate milkFrog superman boss bossExpression bossPope bossPopeExpression popeBarrier darioCry darioClosing openingBroadcast darioOpening octo tibo altman liang bomb gptBody deepseekBody geminiBody gptPlate safetyTeal kycTeal shieldTeal runnerTeal agiTeal rateTeal"></script>
+  <script defer src="js/bitmap-font.js"></script>
+  <script defer src="js/characters.js"></script>
+  <script defer src="js/audio.js"></script><script defer src="js/music.js"></script>
+  <script defer src="js/music/guard.js"></script>
+  <script defer src="js/music/skills.js"></script>
+  <script defer src="js/frog-bank.js"></script><script defer src="js/frog-steps.js"></script>
+  <script defer src="js/kzg-voice.js"></script>
+  <script defer src="js/scene.js"></script><script defer src="js/kyc.js"></script>
+  <script defer src="js/office.js"></script><script defer src="js/title.js"></script><script defer src="js/game.js"></script>
+  <script defer src="js/title-render.js"></script><script defer src="js/broadcast.js"></script><script defer src="js/lighting.js"></script><script defer src="js/render.js"></script>
+  <script defer src="js/title-panel.js"></script><script defer src="js/main.js"></script>
+  <script id="floor-samples" defer fetchpriority="low" src="js/floor-bank.js"></script>
+</head>
+<body>
+  <main class="arcade">
+    <div id="portrait-head" aria-hidden="true"><span>大空头：做空达里奥</span><span>60 s　$83 → $0</span></div>
+    <section class="cabinet" aria-label="大空头：做空达里奥游戏画面">
+      <canvas id="arena" width="1440" height="810" aria-label="游戏画面。方向键移动，鼠标瞄准和开火，按空格释放大招，可按住等待蓄满，核验中按空格拍照。"></canvas>
+      <div class="aim-layer" aria-hidden="true"><canvas id="aim-marker" width="45" height="45"></canvas></div>
+      <div id="intro" class="screen">
+        <div class="loading-card"><img src="assets/title/big_short.png" width="381" height="120" alt="大空头">
+          <img src="assets/title/short_dario.png" width="452" height="120" alt="做空达里奥">
+          <p id="load-status" role="status">正在接入交易大厅…</p><progress max="100" value="0" id="load-meter" aria-label="载入进度"></progress>
+          <button type="button" id="cancel-load" hidden>取消开盘</button>
+          <button id="retry" type="button" hidden>重新载入</button></div>
+      </div>
+      <button type="button" id="language" hidden>English</button>
+      <nav id="title-actions" class="sr-menu" aria-label="首页操作" hidden>
+        <button data-title="open">开盘</button><button data-title="guide">玩法</button><button data-title="codex">图鉴</button><button data-title="settings">设置</button>
+        <button data-title="prev">上一位角色</button><button data-title="next">下一位角色</button>
+      </nav>
+      <dialog id="title-dialog" aria-labelledby="dialog-heading"><header><h2 id="dialog-heading"></h2><button id="dialog-close" aria-label="关闭">×</button></header><section id="dialog-content"></section></dialog>
+      <dialog id="guide" aria-labelledby="guide-heading">
+        <header><h2 id="guide-heading">开盘须知</h2><span>大空头  /  09:30</span><button id="guide-x" type="button" title="关闭说明" aria-label="关闭说明">×</button></header>
+        <div class="brief">
+          <div class="goal"><strong>60 秒</strong><span>把股价从 <b>$83</b> 压到 <b>$0</b></span></div>
+          <div class="brief-grid">
+            <dl>
+              <dt><kbd id="fire-key">左键</kbd></dt><dd><span id="fire-help">瞄准露头的对手，按住连射。</span><small>击倒就跌，放跑会涨。留意剩余额度。</small></dd>
+              <dt id="walk-keys"><kbd>A</kbd> <kbd>D</kbd></dt><dd>左右移动，躲开脚下的预警。<small>红章扣血，蓝色表单触发身份核验。</small></dd>
+              <dt><kbd id="ult-key">空格</kbd></dt><dd>能量满时放大招。<small id="ult-help">击倒对手蓄能，右键也能释放。</small></dd>
+            </dl>
+            <aside id="role-tip"><canvas id="guide-face" width="96" height="96" aria-hidden="true"></canvas>
+              <strong id="guide-name"></strong><p id="guide-tip"></p></aside>
+          </div>
+          <p class="kyc-tip"><b>核验时</b> <span id="guide-kyc"></span></p>
+        </div>
+        <div class="guide-actions">
+          <label><input type="checkbox" id="hide-guide" checked> 下次开盘跳过说明</label>
+          <button id="guide-skip" type="button">直接开战 <kbd>Esc</kbd></button>
+          <button id="guide-go" class="primary" type="button" autofocus>开盘 <kbd>Enter</kbd></button>
+        </div>
+      </dialog>
+      <dialog id="pause-panel" aria-labelledby="pause-heading">
+        <header><h2 id="pause-heading">交易暂停</h2><span id="pause-time"></span></header><p id="pause-help"></p>
+        <div><button id="resume" class="primary">继续 <kbd>Esc</kbd></button><button id="pause-guide">玩法</button><button id="retry-round">重新开局</button><button id="leave">返回首页</button></div>
+      </dialog>
+      <dialog id="ledger" aria-labelledby="ledger-title">
+        <header><h2 id="ledger-title">本局战报</h2><span id="ledger-info"></span><button id="ledger-x" type="button" aria-label="关闭战报">×</button></header>
+        <section>
+          <div class="closing"><strong id="ledger-price"></strong><span id="ledger-outcome"></span></div>
+          <dl id="ledger-stats"></dl>
+          <p id="ledger-tip"></p><small id="ledger-record"></small>
+        </section>
+        <div class="ledger-actions"><button id="ledger-home" type="button">返回首页</button>
+          <button id="ledger-restart" type="button" class="primary">再开一盘 <kbd>R</kbd></button></div>
+      </dialog>
+      <div id="result-actions" hidden>
+      <button id="home" class="home-return" type="button" hidden>返回首页</button>
+      <button id="restart" class="primary restart" type="button" hidden>再开一盘 <kbd>R</kbd></button>
+      <button id="details" type="button" aria-haspopup="dialog">本局战报</button>
+      </div>
+      <button id="skip" class="skip" type="button" hidden>跳过开场</button>
+    </section>
+    <div id="touch-pad" aria-label="触屏操作" hidden>
+      <button type="button" id="walk-left" aria-label="向左移动">←</button>
+      <button type="button" id="walk-right" aria-label="向右移动">→</button>
+      <span id="touch-hint">按住画面瞄准连射</span>
+      <button type="button" id="touch-pause" aria-label="暂停">暂停</button>
+      <button type="button" id="touch-action" aria-label="释放大招">大招</button>
+    </div>
+    <footer class="controls" aria-label="操作与显示设置">
+      <div class="keys"><span><kbd>A</kbd> <kbd>D</kbd> 移动</span><span>左键 连射</span><span><kbd>空格</kbd> / 右键 大招</span></div>
+      <aside id="summary" role="status" hidden></aside>
+      <div class="settings"><button id="pause" type="button" hidden>暂停 <kbd>Esc</kbd></button><button id="help" type="button">玩法 <kbd>T</kbd></button><button id="sound" type="button" aria-pressed="true">声音 开</button><button id="crt" type="button" aria-pressed="true">CRT 开</button><button id="fullscreen" aria-pressed="false" type="button">全屏 <kbd>F</kbd></button></div>
+    </footer>
+    <small class="small-tip">横屏游玩可以放大画面。</small>
+    <noscript>启用 JavaScript 后即可开始游戏。</noscript>
+  </main>
+</body>
+</html>
