@@ -18,27 +18,23 @@ html {
 }
 html::-webkit-scrollbar,
 #zoea-archive .asset-glass::-webkit-scrollbar,
-#zoea-archive .dossier-profile-content::-webkit-scrollbar,
 #zoea-archive #dossier-entry::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 html::-webkit-scrollbar-track,
 #zoea-archive .asset-glass::-webkit-scrollbar-track,
-#zoea-archive .dossier-profile-content::-webkit-scrollbar-track,
 #zoea-archive #dossier-entry::-webkit-scrollbar-track {
   background: #0b0603;
 }
 html::-webkit-scrollbar-thumb,
 #zoea-archive .asset-glass::-webkit-scrollbar-thumb,
-#zoea-archive .dossier-profile-content::-webkit-scrollbar-thumb,
 #zoea-archive #dossier-entry::-webkit-scrollbar-thumb {
   background: linear-gradient(180deg, #8c562848, #c783436e 50%, #8c562848);
   border-left: 1px solid #1c0e06;
 }
 html::-webkit-scrollbar-thumb:hover,
 #zoea-archive .asset-glass::-webkit-scrollbar-thumb:hover,
-#zoea-archive .dossier-profile-content::-webkit-scrollbar-thumb:hover,
 #zoea-archive #dossier-entry::-webkit-scrollbar-thumb:hover {
   background: #d9914caa;
 }

@@ -6,25 +6,25 @@
   <meta name="theme-color" content="#100905">
   <title>ZOEA</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23170d07'/%3E%3Cpath fill='%23ffbe79' d='M2 3h9v2H2zm7 2h2v2H9zM7 7h2v2H7zM5 9h2v2H5zM3 11h7v2H3zm8 0h4v2h-4z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./assets/site.css?v=20261213-works-6">
+  <link rel="stylesheet" href="./assets/site.css?v=20261215-resume-1">
   <link rel="stylesheet" href="./assets/home.css?v=art-polish-2">
-  <link rel="stylesheet" href="./assets/archive.css?v=20261213-works-6">
-  <link rel="stylesheet" href="./assets/private-archive.css?v=20261213-works-6">
-  <link rel="stylesheet" href="./assets/private-entry.css?v=20261213-works-6">
-  <link rel="stylesheet" href="./assets/popup.css?v=20261213-works-6">
-  <script defer src="./assets/language.js?v=20261213-works-6"></script>
+  <link rel="stylesheet" href="./assets/archive.css?v=20261215-cart-5">
+  <link rel="stylesheet" href="./assets/private-archive.css?v=20261215-resume-1">
+  <link rel="stylesheet" href="./assets/private-entry.css?v=20261215-resume-1">
+  <link rel="stylesheet" href="./assets/popup.css?v=20261215-resume-1">
+  <script defer src="./assets/language.js?v=20261215-resume-1"></script>
   <script defer src="./assets/motion.js?v=20261213-works-6"></script>
-  <script defer src="./assets/shell.js?v=20261213-works-6"></script>
+  <script defer src="./assets/shell.js?v=20261215-resume-1"></script>
   <script defer src="./assets/terrain.js?v=dossier-sections-1"></script>
-  <script defer src="./assets/sound.js?v=20261215-click-3"></script>
+  <script defer src="./assets/sound.js?v=20261215-photo-1"></script>
   <script defer src="./assets/home.js?v=20261213-works-6"></script>
   <script defer src="./assets/private-curvature.js?v=art-view-1"></script>
-  <script defer src="./assets/private-archive.js?v=20261213-works-6"></script>
+  <script defer src="./assets/private-archive.js?v=20261215-resume-1"></script>
   <script defer src="./assets/private-image-view.js?v=20261213-works-6"></script>
   <script defer src="./assets/private-entry.js?v=20261213-works-6"></script>
-  <script defer src="./assets/diskette.js?v=20261213-works-6"></script>
-  <script defer src="./assets/archive.js?v=20261213-works-6"></script>
-  <script defer src="./assets/keyboard.js?v=20261213-works-6"></script>
+  <script defer src="./assets/diskette.js?v=20261215-slide-3"></script>
+  <script defer src="./assets/archive.js?v=20261215-resume-1"></script>
+  <script defer src="./assets/keyboard.js?v=20261215-resume-1"></script>
 </head>
 <body>
 <canvas id="crt-backplane" aria-hidden="true"></canvas>
@@ -94,12 +94,12 @@
             <div id="private-archive" hidden>
               <div class="works-unlocked" hidden>
                 <div class="dossier-index-top">
-                  <button type="button" class="dossier-resume-launch" data-dossier-control aria-haspopup="dialog" aria-controls="dossier-reader">
+                  <a class="dossier-resume-launch" data-dossier-control data-disk-id="CV-01" href="#projects/works/private/resume">
                     <i class="dossier-metal identity-stripes" aria-hidden="true"></i>
                     <strong data-works-text data-i18n="resume">个人简历</strong>
                     <span class="dossier-byline" data-works-text></span>
                     <span class="identity-arrow" data-works-text aria-hidden="true">↗</span><span class="dossier-surface-hit" aria-hidden="true"></span>
-                  </button>
+                  </a>
                   <button type="button" class="dossier-lock" data-dossier-control data-works-text data-i18n="lockArchive">锁定档案</button>
                 </div>
                 <section class="dossier-group" aria-labelledby="dossier-work-label">
@@ -112,7 +112,7 @@
                     </button>
                   </h3>
                   <div id="dossier-work-projects" class="dossier-bay">
-                    <p class="dossier-empty" data-works-text data-i18n="workProjectsEmpty">主力项目卡带整理中</p>
+                    <p class="dossier-empty" data-works-text data-i18n="workProjectsEmpty">主力项目整理中</p>
                     <i class="dossier-metal dossier-pins" aria-hidden="true"></i>
                   </div>
                 </section>
@@ -130,7 +130,7 @@
             </div>
           </section>
         </div>
-        <div class="tool-directory" hidden>
+        <div class="tool-directory tools-directory" hidden>
           <section>
             <h2><button type="button" class="tool-disclosure" data-group="mod" aria-expanded="true" aria-controls="files-mod" data-file-text>▾ MOD</button></h2>
             <div class="file-grid" id="files-mod">
@@ -182,6 +182,32 @@
             </div>
           </section>
         </div>
+        <div class="tool-directory games-directory" hidden>
+          <section aria-labelledby="game-cartridges-title">
+            <h2 class="public-works-bar" id="game-cartridges-title" data-file-text data-i18n="gameCartridges">游戏卡带</h2>
+            <div id="game-cartridges" class="dossier-shelf dossier-card-grid">
+              <button type="button" class="game-cartridge" data-disk-id="FC-00" data-placeholder data-dossier-control
+                      aria-label="空白卡带，预览通电动效" data-i18n-label="cartridgePreview">
+                <span class="disk-face" aria-hidden="true"></span>
+                <span class="dossier-surface-hit" aria-hidden="true"></span>
+                <span class="dossier-card-name" data-file-text data-i18n="emptyCartridge">空白卡带</span>
+              </button>
+            </div>
+          </section>
+        </div>
+        <article id="resume-detail" class="file-properties" aria-labelledby="zoea-heading" hidden>
+          <h2 class="file-bar">
+            <span class="file-stamp" data-file-text></span>
+            <span data-file-text data-i18n="privateArchive">个人档案</span>
+            <span class="file-spec" data-file-text>CV // ZOEA</span>
+          </h2>
+          <div class="file-body dossier-profile-content"></div>
+          <footer class="file-actions">
+            <a class="file-action" href="#projects/works/private" data-file-text data-i18n="backToArchive">返回个人档案</a>
+            <span class="dossier-status" data-file-text role="status"></span>
+            <button type="button" class="file-action file-download dossier-download" data-file-text data-i18n="downloadSelections">下载作品选页 PDF</button>
+          </footer>
+        </article>
         <article id="work-detail" class="file-properties" aria-labelledby="zoea-heading" hidden>
           <h2 class="file-bar"><span class="file-stamp" data-file-text></span><span data-file-text data-i18n="projectInfo">作品介绍</span><span class="file-spec" data-file-text></span></h2>
           <div class="file-body">
@@ -422,7 +448,7 @@
       </div>
     </div>
     <div class="index">
-      <div class="list" aria-label="项目分类" data-i18n-label="categories" id="zoea-list"><button type="button" data-category="works" aria-pressed="true" data-i18n="works">作品</button><button type="button" data-category="tools" aria-pressed="false" data-i18n="tools">工具</button></div>
+      <div class="list" aria-label="项目分类" data-i18n-label="categories" id="zoea-list"><button type="button" data-category="works" aria-pressed="true" data-i18n="works">作品</button><button type="button" data-category="tools" aria-pressed="false" data-i18n="tools">工具</button><button type="button" data-category="games" aria-pressed="false" data-i18n="games">游戏</button></div>
       <span class="key-guide" data-file-text data-i18n="keyGuide" hidden>Tab / 方向键 选择 · Enter 打开 · Esc 返回</span>
     </div>
   </main>
@@ -476,21 +502,6 @@
         </div>
       </div>
     </div></div>
-  </dialog>
-  <dialog id="dossier-reader" class="preview-dialog dossier-modal" aria-labelledby="dossier-dialog-title">
-    <div class="preview-glass">
-      <div class="dossier-plane" data-popup-surface>
-        <div class="dossier-modal-bar dossier-scanbar">
-          <h2 id="dossier-dialog-title" data-i18n="resume">个人简历</h2>
-          <form method="dialog"><button type="submit" class="preview-close" autofocus aria-label="关闭" data-i18n-label="previewClose"><span aria-hidden="true"></span></button></form>
-        </div>
-        <div class="dossier-profile-content"></div>
-        <div class="dossier-modal-footer">
-          <span class="dossier-status" role="status"></span>
-          <button type="button" class="dossier-download" data-i18n="downloadSelections">下载作品选页 PDF</button>
-        </div>
-      </div>
-    </div>
   </dialog>
   <dialog id="dossier-zoom" class="preview-dialog dossier-zoom" aria-labelledby="dossier-zoom-title">
     <div class="dossier-inspector-frame" data-popup-surface>

@@ -31,8 +31,7 @@ html:has(#zoea-archive:not([hidden])) { scrollbar-gutter: stable; background-col
   display: block; width: 100%; height: 100%; opacity: .73;
   pointer-events: none;
 }
-#zoea-archive .preview-dialog .asset-glass,
-#zoea-archive .preview-dialog .dossier-profile-content {
+#zoea-archive .preview-dialog .asset-glass {
   overflow-x: clip;
 }
 
@@ -43,7 +42,6 @@ html:has(#zoea-archive:not([hidden])) { scrollbar-gutter: stable; background-col
   border-color: #ca8d58a6;
   box-shadow: inset 0 0 0 4px #0c0604a3, inset 0 0 14px #060301b3;
 }
-#zoea-archive #dossier-reader .popup-field { opacity:.42; }
 #zoea-archive dialog.preview-dialog .dossier-modal-footer {
   border-top:1px solid #bb814c7a;
   background:linear-gradient(90deg,#64351838,transparent 75%);
@@ -61,7 +59,7 @@ html:has(#zoea-archive:not([hidden])) { scrollbar-gutter: stable; background-col
 }
 #zoea-archive :is(dialog.preview-dialog,#dossier-entry)
   :is(h2,h3,p,li,label,a,output,figcaption,.entry-path,.entry-signature,.entry-toolbar-title,
-      .dossier-status,.qq-caption,button:not(.preview-close)):not(.dossier-heading-live) {
+      .dossier-status,.qq-caption,button:not(.preview-close)) {
   text-shadow: var(--ink-glow);
   @supports (background-clip: text) {
     /* Native CRT headings already provide their own rendered dot layer. */

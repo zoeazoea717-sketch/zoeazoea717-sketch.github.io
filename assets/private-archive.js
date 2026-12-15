@@ -4,7 +4,7 @@
   const resume = directory.querySelector('.dossier-resume-launch');
   const byline = resume.querySelector('.dossier-byline');
   const projectGrid = directory.querySelector('#dossier-student-projects');
-  const profile = document.getElementById('dossier-reader');
+  const profile = document.getElementById('resume-detail');
   const profileContent = profile.querySelector('.dossier-profile-content');
   const viewer = document.getElementById('work-detail');
   const original = viewer.querySelector('.dossier-original');
@@ -47,7 +47,7 @@
   const zh = () => !document.documentElement.lang.startsWith('en');
   const copy = (chinese, english) => zh() ? chinese : english;
   const read = value => zh() ? value.zh : value.en;
-  let key, dossier, viewerWork, profileWindow;
+  let key, dossier, viewerWork;
   let viewerPosition = 0;
   let gridRevision = 0, viewerRevision = 0, filmRevision = 0;
 
@@ -276,49 +276,48 @@
 
   function renderProfile() {
     const p = dossier.profile;
-    const heading = el('div','dossier-identity');
-    heading.append(el('p','dossier-path','C:\\ZOEA\\RESUME>'),el('h3','dossier-title dossier-phosphor',read(p.name)),el('p','dossier-job',p.handle+' / '+read(p.direction)));
-    const contacts = el('section','dossier-copy');
+    const summary = el('div','resume-summary');
+    const main = el('div','resume-history');
+    const heading = el('section','dossier-identity');
+    heading.append(el('h3','dossier-title',read(p.name)),el('p','dossier-job',p.handle+' / '+read(p.direction)));
+    const years = zh() ? '（'+p.years+'）' : ' ('+p.years+')';
+    summary.append(heading,section(copy('教育背景','Education'),read(p.education)+years));
+    if (p.software?.length) summary.append(section(copy('常用软件','Software'),p.software.join(' · ')));
+
+    const contacts = el('section','dossier-copy resume-contact');
     const links = el('div','dossier-contacts');
     for (const [scheme,value] of [['tel:',p.phone],['mailto:',p.email]]) {
-      const a = el('a','',value);
+      const a = el('a','file-source',value);
       a.href = scheme+value;
       links.append(a);
     }
     for (const portal of root.querySelectorAll('.archive-portals a')) {
-      const link = el('a','',portal.getAttribute('aria-label')+' ↗');
+      const link = el('a','file-source',portal.getAttribute('aria-label')+' ↗');
       link.href = portal.href;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
       links.append(link);
     }
     contacts.append(el('h3','',copy('联系方式与入口','Contact & links')),links);
-    const years = zh() ? '（'+p.years+'）' : ' ('+p.years+')';
-    if (p.software?.length) {
-      const tools = el('p','dossier-software');
-      tools.append(el('strong','',copy('常用软件','Software')),el('span','',p.software.join(' · ')));
-      heading.append(tools);
-    }
-    profileContent.replaceChildren(heading,section(copy('教育背景','Education'),read(p.education)+years),
-      section(copy('个人简介','Profile'),read(p.intro)));
+    summary.append(contacts);
+    const intro = section(copy('个人简介','Profile'),read(p.intro));
+    intro.classList.add('resume-intro');
+    main.append(intro);
     for (const [title,rows] of [
       [copy('核心管线','Core pipeline'),p.pipeline],
       [copy('代表作品与获奖','Selected work & awards'),p.highlights]
     ]) {
       if (!rows?.length) continue;
       const group = el('section','dossier-copy');
-      const entries = el('ul','resume-entries');
+      const entries = el('dl','resume-entries');
       for (const row of rows) {
-        const item = el('li');
-        item.append(el('strong','',read(row.label)),document.createTextNode(copy('：',': ')+read(row.text)));
-        entries.append(item);
+        entries.append(el('dt','',read(row.label)),el('dd','',read(row.text)));
       }
       group.append(el('h3','',title),entries);
-      profileContent.append(group);
+      main.append(group);
     }
-    profileContent.append(contacts);
-    profile.querySelector('.dossier-status').textContent = '';
-    profile.dispatchEvent(new Event('dossier-selection'));
+    profileContent.replaceChildren(summary,el('div','file-divider'),main);
+    for (const label of profileContent.querySelectorAll('h3,p,dt,dd,a')) label.dataset.fileText = '';
   }
 
   function updateDetails() {
@@ -420,12 +419,6 @@
     else { stopFilm(); mediaLayout(); }
   });
 
-  resume.addEventListener('click',()=>{
-    if (!dossier) return;
-    profileWindow();
-    renderProfile();
-    profileContent.scrollTop = 0;
-  });
   function clearWork() {
     ++viewerRevision;
     viewerWork = null;
@@ -436,8 +429,24 @@
     viewer.hidden = true;
   }
 
-  // Only resolve a numbered work against the currently unlocked catalog.
+  function clearProfile() {
+    profile.hidden = true;
+    profileContent.replaceChildren();
+    profile.querySelector('.dossier-status').textContent = '';
+  }
+
+  // Both the résumé and numbered works require the active, unlocked catalog.
   function showWork(path) {
+    if (dossier && resume.hash==='#'+path) {
+      if (viewerWork) clearWork();
+      if (profile.hidden) {
+        profile.dataset.fileId = 'resume';
+        renderProfile();
+        profile.hidden = false;
+      }
+      return profile;
+    }
+    if (!profile.hidden) clearProfile();
     const work = publicButton.hash==='#'+path ? dragonGirl :
       window.zoeaRoutes.isStudent(path) ? dossier?.projects[Number(path.split('/').pop())-1] : null;
     if (viewerWork!==work) {
@@ -481,37 +490,36 @@
     changeFrame(event.key==='ArrowRight' ? 1 : -1);
     root.dispatchEvent(new CustomEvent('dossier-action',{detail:'select'}));
   });
-  profile.addEventListener('close',()=>{
-    if (profile.open) return;
-    profileContent.replaceChildren();
-    if (!directory.hidden && dossier && !root.hidden) resume.focus({preventScroll:true});
-  });
   download.addEventListener('click',async()=>{
     const active = dossier;
     if (!active) return;
     download.disabled = true;
     try {
       const url = await resourceURL(active.pdf);
-      if (dossier!==active || !profile.open) return;
+      if (dossier!==active || profile.hidden) return;
       const link = el('a');
       link.href = url; link.download = active.pdf.filename;
       profile.append(link);
       link.click();
       link.remove();
-    } catch { profile.querySelector('.dossier-status').textContent = copy('下载失败，请重试。','Download failed. Please retry.'); }
+    } catch {
+      if (dossier!==active || profile.hidden) return;
+      profile.querySelector('.dossier-status').textContent = copy('下载失败，请重试。','Download failed. Please retry.');
+      mediaLayout();
+    }
     finally { download.disabled = false; }
   });
 
   function lock() {
     ++gridRevision;
     ++viewerRevision;
-    if (profile.open) profile.close();
+    clearProfile();
     if (viewerWork) clearWork();
     key = dossier = null;
     byline.textContent = '';
     projectGrid.replaceChildren();
     film.textContent = '';
-    for (const element of root.querySelectorAll('.dossier-frame-count,.dossier-image-caption,.dossier-details-copy,.dossier-profile-content')) element.replaceChildren();
+    for (const element of root.querySelectorAll('.dossier-frame-count,.dossier-image-caption,.dossier-details-copy')) element.replaceChildren();
     for (const promise of resources.values()) promise.then(url=>URL.revokeObjectURL(url)).catch(()=>{});
     resources.clear();
     try { sessionStorage.removeItem(sessionName); } catch {}
@@ -521,13 +529,10 @@
     lock();
     root.dispatchEvent(new Event('dossier-lock'));
   });
-  root.addEventListener('crt-view',()=>{
-    if (profile.open) profile.close();
-  });
   document.addEventListener('zoea-language-change',()=>{
     if (dossier) buildIndex();
-    if (profile.open) renderProfile();
+    if (!profile.hidden) renderProfile();
     if (viewerWork) showViewerFrame();
   });
-  window.zoeaDossier = {unlock,restore,lock,showWork,bindProfile(showProfile) { profileWindow=showProfile; }};
+  window.zoeaDossier = {unlock,restore,lock,showWork};
 })();

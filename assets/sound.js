@@ -41,7 +41,8 @@
   // Match the owner of the projected hit area, not its changing canvas/text children.
   const hoverCues = [
     ['.game-cartridge','hover_cart'],
-    ['.dossier-card-open,.preview-thumb,.asset-enlarge,.asset-tabs button,.asset-original,.dossier-original,.dossier-film,.dossier-zoom-toggle,.dossier-zoom-reset,[data-step],[data-zoom-step],video[controls]','hover_glass'],
+    ['.preview-thumb,.asset-enlarge,.asset-tabs button,.asset-original','hover_photo'],
+    ['.dossier-card-open,.dossier-original,.dossier-film,.dossier-zoom-toggle,.dossier-zoom-reset,[data-step],[data-zoom-step],video[controls]','hover_glass'],
     ['.file-tile','hover_disk'],
     ['.tool-disclosure,.dossier-group-toggle,.dossier-lock,.dossier-resume-launch,.preview-close,.about-contact,[aria-haspopup="dialog"]','hover_panel']
   ];
@@ -59,6 +60,8 @@
     cancelHover();
   }
   function cueFor(control) {
+    // The full-size inspector sits above either a screenshot or a work.
+    if (control.matches('.dossier-zoom-reset,[data-zoom-step]') && archive.querySelector('#asset-viewer[open]')) return 'hover_photo';
     return hoverCues.find(([selector])=>control.matches(selector))?.[1] ?? 'hover_key';
   }
   function trackHover(event) {
@@ -160,9 +163,9 @@
     const control = event.target.closest('button:not(:disabled),a[href]');
     if (!control || control.matches('.crt-mute,.about-contact,.preview-thumb,[data-dossier-control][aria-haspopup="dialog"],.works-lock [type="submit"]')) return;
     if (control.matches('.dossier-original,.dossier-zoom-toggle,.dossier-zoom-reset,[data-zoom-step]')) return;
-    if (control.matches('dialog button') && !control.matches('.dossier-download,.retry-access,.asset-tabs button,.asset-original')) return;
+    if (control.matches('dialog button') && !control.matches('.retry-access,.asset-tabs button,.asset-original')) return;
     if (event.button!==0 && !(event.button===1 && control.matches('a[href]'))) return;
-    if (control.matches('.file-tile,.dossier-card-open,.file-action[href^="#projects/"]')) {
+    if (control.matches('.file-tile,.dossier-card-open,.dossier-resume-launch,.file-action[href^="#projects/"]')) {
       // Opening another tab leaves this tab's route unchanged.
       if (event.button===1 || event.ctrlKey || event.metaKey || event.shiftKey) play(openCue(control));
       return;
@@ -203,7 +206,6 @@
     if (muted || !previous || previous===currentView) return;
     if (isDetail(currentView)) play(openCue(tileFor(currentView)));
     else if (currentView!=='home' && isDetail(previous)) play('qq-open');
-    else if (archive.querySelector('#dossier-reader[open]')) play('qq-close');
   },{capture:true});
   archive.addEventListener('crt-dialog-toggle',event=>{
     if (!muted) play(event.detail ? 'qq-open' : 'qq-close');

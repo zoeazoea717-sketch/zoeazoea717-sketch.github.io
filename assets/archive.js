@@ -22,7 +22,8 @@
   let privateExpanded = false;
   let worksUnlocked = false, checkingPassword = false;
   let worksError;
-  const toolDirectory = find('.tool-directory:not(.works-directory)');
+  const toolDirectory = find('.tools-directory');
+  const gamesDirectory = find('.games-directory');
   const disclosures = [...root.querySelectorAll('.tool-disclosure')];
   const fileTiles = [...root.querySelectorAll('.file-tile')];
   const widestShelf = Math.max(...[...toolDirectory.querySelectorAll('.file-grid')].map(grid=>grid.childElementCount));
@@ -44,7 +45,7 @@
   let current = 'project';
   let selected = 0;
   let openFile = null, workPath = null, workScroll = 0;
-  const {isDetail,isStudent,tileFor} = window.zoeaRoutes;
+  const {isDetail,isPrivateDetail,tileFor,tileLabel} = window.zoeaRoutes;
   const limit = n => Math.max(0,Math.min(1,n));
   const soft = n => Math.exp(-n*n);
   function grain(x,y) {
@@ -84,7 +85,11 @@
   let offsetY = 0, bleed = 0;
   const coverAnimations = new Map();
 
-  function paintCardImage({image,imageBox}, lit=false) {
+  function paintCardImage({image,imageBox,open}) {
+    const x=imageBox.left+1, y=imageBox.top+1;
+    // Keep the glass sweep between the mount's lead-in and its latch.
+    const t=limit((mediaState(open).value-.14)/.68);
+    const light=t*t*(3-2*t);
     const animation = coverAnimations.get(image);
     const sheet = animation?.strip.naturalWidth ? animation.strip : image;
     const frames = sheet === animation?.strip ? animation.durations.length : 1;
@@ -93,7 +98,13 @@
     labelsCtx.save();
     labelsCtx.globalAlpha = 1;
     labelsCtx.fillStyle = '#100b08';
-    labelsCtx.fillRect(imageBox.left+1,imageBox.top+1,width,height);
+    labelsCtx.fillRect(x,y,width,height);
+    const lamp=labelsCtx.createRadialGradient(x+width/2,y+height*.47,0,x+width/2,y+height*.47,width*.64);
+    lamp.addColorStop(0,'rgba(255,137,102,'+(.17+.14*light)+')');
+    lamp.addColorStop(.69,'rgba(236,106,69,'+(.05+.05*light)+')');
+    lamp.addColorStop(1,'rgba(220,80,45,0)');
+    labelsCtx.fillStyle=lamp;
+    labelsCtx.fillRect(x,y,width,height);
     if (sheet?.complete && sheet.naturalWidth) {
       const cellWidth = sheet.naturalWidth/frames;
       const scale = Math.max(width/cellWidth,height/sheet.naturalHeight);
@@ -101,13 +112,20 @@
       const start = frames>1 ? animation.frame*cellWidth : 0;
       labelsCtx.filter = 'grayscale(1) brightness(.55)';
       labelsCtx.drawImage(sheet,start+(cellWidth-sw)/2,(sheet.naturalHeight-sh)/2,sw,sh,
-        imageBox.left+1,imageBox.top+1,width,height);
+        x,y,width,height);
     }
-    if (lit) {
-      labelsCtx.filter = 'none';
-      labelsCtx.fillStyle = 'rgba(255,255,255,.04)';
-      labelsCtx.fillRect(imageBox.left+1,imageBox.top+1,width,height);
-    }
+    // The reflection is redrawn with the sprite, including the partial-frame path.
+    const at=x+width*(.08+.84*light);
+    const gloss=labelsCtx.createLinearGradient(at-width*.27,y,at+width*.19,y+height*.35);
+    gloss.addColorStop(0,'rgba(255,231,211,0)');
+    gloss.addColorStop(.36,'rgba(255,231,211,.085)');
+    gloss.addColorStop(.38,'rgba(255,231,211,.018)');
+    gloss.addColorStop(.46,'rgba(255,231,211,.018)');
+    gloss.addColorStop(.48,'rgba(255,231,211,.12)');
+    gloss.addColorStop(1,'rgba(255,231,211,0)');
+    labelsCtx.filter='none';
+    labelsCtx.fillStyle=gloss;
+    labelsCtx.fillRect(x,y,width,height);
     labelsCtx.restore();
   }
 
@@ -126,7 +144,7 @@
       const top = offsetY + card.imageBox.top;
       if (top >= display.clientHeight+bleed || top+card.imageBox.height <= -bleed) return;
       if (reduced.matches) animation.frame = 0;
-      paintCardImage(card,card.open.matches(':hover,:focus-visible'));
+      paintCardImage(card);
       root.crtLive.invalidate();
       if (!reduced.matches) timer = setTimeout(()=>{
         animation.frame = (animation.frame+1)%durations.length;
@@ -329,10 +347,10 @@
     for (const control of root.querySelectorAll(diskSelector)) {
       const face=control.querySelector('.disk-face');
       if (!face?.getClientRects().length) continue;
-      faces.set(control,{...measureBox(face),serial:control.dataset.diskId});
+      faces.set(control,{...measureBox(face),serial:control.dataset.diskId,cartridge:control.matches('.game-cartridge')});
     }
     const emptySlots = [];
-    for (const grid of root.querySelectorAll('.file-grid, #public-projects')) {
+    for (const grid of root.querySelectorAll('.file-grid, .dossier-card-grid')) {
       if (!grid.getClientRects().length || grid.closest('[hidden]')) continue;
       const colTrack = getComputedStyle(grid).gridTemplateColumns.trim();
       const colSizes = colTrack ? colTrack.split(/\s+/).map(parseFloat).filter(n=>n>0) : [];
@@ -384,11 +402,14 @@
       contactIcons:contactImages.filter(img=>img.getClientRects().length).map(img=>({img,box:measureIcon(img)})),
       files:fileIcons.filter(icon=>icon.getClientRects().length)
         .map(icon=>({icon,tile:icon.closest('.file-tile'),...measureIcon(icon)})),
-      tiles:fileTiles.filter(tile=>faces.has(tile)).map(tile=>({tile,...faces.get(tile)})),
+      tiles:[...faces].filter(([tile,face])=>face.cartridge || tile.matches('.file-tile'))
+        .map(([tile,face])=>({tile,...face})),
       focusBoxes:new Map(controls.filter(control=>control.getClientRects().length).map(control=>[control,measureBox(control)])),
       staticWindows:[...root.querySelectorAll('.public-works-bar')]
         .filter(bar=>!bar.closest('dialog') && bar.getClientRects().length)
-        .map(bar=>({box:measureBox(bar.parentElement),bar:measureBox(bar),status:formatCount(publicCount,'ENTRY','ENTRIES')})),
+        .map(bar=>({box:measureBox(bar.parentElement),bar:measureBox(bar),status:gamesDirectory.contains(bar)
+          ? formatCount(gamesDirectory.querySelectorAll('.game-cartridge:not([data-placeholder])').length,'GAME','GAMES')
+          : formatCount(publicCount,'ENTRY','ENTRIES')})),
       groups:disclosures.filter(button=>button.getClientRects().length).map(button=>{
         const targetId = button.getAttribute('aria-controls');
         const groupGrid = targetId ? document.getElementById(targetId) : null;
@@ -406,42 +427,56 @@
     };
   }
 
-  const diskSelector='.file-tile,.dossier-card-open';
+  const diskSelector='.file-tile,.dossier-card-open,.game-cartridge';
   const tilt=window.zoeaDiskette.tiltController(root,diskSelector,reduced,control=>labelLayout?.faces.get(control));
-  const shutters=new Map();
-  let shutterFrame=0;
-  function positionOf(control) {
-    return shutters.get(control)?.value ?? (control.matches(':hover,:focus-visible') ? 1 : 0);
+  // The three media share the frame loop and projection.
+  const transitions=new Map();
+  const atRest={value:0,target:0}, energized={value:1,target:1};
+  const hoverable=matchMedia('(any-hover: hover)');
+  let mediaFrame=0, tappedCartridge, tapTimer;
+  function mediaActive(control) {
+    if (control.matches('.game-cartridge') && !hoverable.matches) {
+      return control===tappedCartridge || control.matches(':focus-visible');
+    }
+    return control.matches(':hover,:focus-visible');
+  }
+  function mediaState(control) {
+    return transitions.get(control) ?? (mediaActive(control) ? energized : atRest);
   }
   function drawFallbackDisks() {
     for (const card of labelLayout.cardLayouts) {
-      window.zoeaDiskette.fallback(card.open,{...card.box,imageBox:card.imageBox},positionOf(card.open));
+      window.zoeaDiskette.fallback(card.open,{...card.box,imageBox:card.imageBox},mediaState(card.open));
     }
     for (const box of labelLayout.tiles) {
-      window.zoeaDiskette.fallback(box.tile,box,positionOf(box.tile));
+      window.zoeaDiskette.fallback(box.tile,box,mediaState(box.tile));
     }
   }
-  function moveShutter(control) {
-    const target=control.matches(':hover,:focus-visible') ? 1 : 0;
-    const state=shutters.get(control);
-    if (target===state?.target) return;
-    const value=state?.value ?? 1-target;
-    shutters.set(control,{target,value,start:value,time:performance.now()});
-    if (!shutterFrame) shutterFrame=requestAnimationFrame(animateShutters);
+  function animateMedium(control,replay=false) {
+    const target=replay || mediaActive(control) ? 1 : 0;
+    const state=transitions.get(control);
+    if (!replay && target===state?.target) return;
+    const start=replay ? 0 : state?.value ?? 1-target;
+    const cartridge=control.matches('.game-cartridge');
+    const slide=control.matches('.dossier-card-open');
+    const duration=target ? (slide ? 760 : cartridge ? 720 : 420) : (slide || cartridge ? 280 : 235);
+    transitions.set(control,{target,value:start,start,time:performance.now(),duration,staged:cartridge || slide});
+    if (!mediaFrame) mediaFrame=requestAnimationFrame(animateMedia);
   }
-  function animateShutters(now) {
-    shutterFrame=0;
-    if (root.hidden) { shutters.clear(); return; }
-    for (const [control,state] of shutters) {
-      const t=reduced.matches ? 1 : limit((now-state.time)/(state.target ? 420 : 235));
-      state.value=state.start+(state.target-state.start)*t*t*(3-2*t);
-      if (t===1 || !control.isConnected) shutters.delete(control);
+  function animateMedia(now) {
+    mediaFrame=0;
+    if (root.hidden) { transitions.clear(); return; }
+    for (const [control,state] of transitions) {
+      const t=reduced.matches ? 1 : limit((now-state.time)/state.duration);
+      // The cartridge and slide ease each moving part on its own time interval.
+      const progress=state.staged ? t : t*t*(3-2*t);
+      state.value=state.start+(state.target-state.start)*progress;
+      if (t===1 || !control.isConnected) transitions.delete(control);
     }
     if (root.crtLive) {
       refreshLabels?.();
       root.crtLive.invalidate();
     } else if (labelLayout) drawFallbackDisks();
-    if (shutters.size) shutterFrame=requestAnimationFrame(animateShutters);
+    if (transitions.size) mediaFrame=requestAnimationFrame(animateMedia);
   }
 
   function drawLabels(width,height) {
@@ -588,11 +623,11 @@
         labelsCtx.globalAlpha = .28;
         labelsCtx.fillRect(bay.left+3,bay.top+bay.height-2,bay.width-6,1);
       }
-      for (const {box,imageBox,image,open} of cardLayouts) {
+      for (const card of cardLayouts) {
+        const {box,imageBox,open}=card;
         if (box.top+offsetY>display.clientHeight+bleed || box.top+box.height+offsetY < -bleed) continue;
-        window.zoeaDiskette.draw(labelsCtx,{...box,imageBox},positionOf(open));
-        paintCardImage({image,imageBox},highlighted(open));
-        outline(imageBox,highlighted(open) ? .66 : .37);
+        window.zoeaDiskette.draw(labelsCtx,{...box,imageBox},mediaState(open));
+        paintCardImage(card);
       }
       // The fallback stripes use the same mark boxes, pitch and stroke widths.
       labelsCtx.fillStyle = '#f00';
@@ -607,8 +642,10 @@
       // Two shutters can be moving at once, but their diagrams share a single readout.
       let previewDisk, previewPhase=0;
       for (const disk of tiles) {
-        const phase=positionOf(disk.tile);
-        window.zoeaDiskette.draw(labelsCtx,disk,phase);
+        const state=mediaState(disk.tile);
+        window.zoeaDiskette.draw(labelsCtx,disk,state);
+        if (disk.cartridge) continue;
+        const phase=state.value;
         if (phase>previewPhase || (phase===1 && disk.tile.matches(':hover'))) {
           previewDisk=disk;
           previewPhase=phase;
@@ -663,14 +700,14 @@
       labelsCtx.font = fontWeight+' '+fontSize+' '+fontFamily;
       labelsCtx.textBaseline = 'middle';
       const fileText = label.matches('[data-file-text],[data-works-text]');
-      const headingInk = label.matches('h2,h3,.file-bar [data-i18n],.tool-disclosure,.dossier-group-toggle,.file-download');
-      const auxiliary = label.matches('.prompt,.file-spec,dt,figcaption,.dossier-meta,.dossier-image-caption,.dossier-frame-count,.dossier-card-kind,.disk-brief > :last-child,.dossier-lock,.dossier-byline,.dossier-bay-status,.dossier-empty');
+      const headingInk = label.matches('h2,h3,.resume-entries dt,.file-bar [data-i18n],.tool-disclosure,.dossier-group-toggle,.file-download');
+      const auxiliary = label.matches('.prompt,.file-spec,.file-summary dt,figcaption,.dossier-meta,.dossier-image-caption,.dossier-frame-count,.dossier-card-kind,.disk-brief > :last-child,.dossier-lock,.dossier-byline,.dossier-bay-status,.dossier-empty');
       const luminous = active || headingInk || label.matches('.file-name,.wordmark,.dossier-card-name');
       const caption=label.matches('.file-name,.dossier-card-name');
       labelsCtx.fillStyle = luminous ? titlePhosphor : fileText ? textPhosphor : '#ff4242';
       labelsCtx.globalAlpha = auxiliary ? .61 : luminous ? .93 : .80;
       const highlighted = label.matches(':focus-visible,a:hover,button:hover') ||
-        label.closest('.file-tile,.dossier-card-open')?.matches(':hover,:focus-visible');
+        label.closest(diskSelector)?.matches(':hover,:focus-visible');
       if (highlighted) {
         // The selected filename is printed on glass, not on the shielded insert.
         // Use a small underscore instead of blooming the strokes into each other.
@@ -770,64 +807,6 @@
   dossierCell.width = dossierCell.height = 41;
   drawPhosphorDots(dossierCell.getContext('2d'),new Uint8ClampedArray(41*41*4).fill(255),41,41,2.05,0,0);
   root.style.setProperty('--dossier-phosphor-mask','url('+dossierCell.toDataURL()+')');
-
-  const dossierReader = find('#dossier-reader');
-  const headingDisplay = document.createElement('span');
-  headingDisplay.className = 'dossier-heading-screen';
-  headingDisplay.setAttribute('aria-hidden','true');
-  const headingSignal = document.createElement('canvas');
-  headingSignal.className = 'crt-signal';
-  headingDisplay.append(headingSignal);
-  let dossierHeadingReady = false;
-  function drawDossierHeading() {
-    const label = headingDisplay.parentElement;
-    if (!label || !headingDisplay.clientWidth) return headingSignal;
-    const density = Math.min(Math.max(1,devicePixelRatio),2.5);
-    headingSignal.width = Math.max(1, Math.round(headingDisplay.clientWidth*density));
-    headingSignal.height = Math.max(1, Math.round(headingDisplay.clientHeight*density));
-    const target = headingSignal.getContext('2d',{willReadFrequently:true});
-    const style = getComputedStyle(label);
-    const bounds = headingDisplay.getBoundingClientRect();
-    const xScale = headingSignal.width/bounds.width, yScale = headingSignal.height/bounds.height;
-    target.font = style.fontWeight+' '+parseFloat(style.fontSize)*density+'px '+style.fontFamily;
-    target.textBaseline = 'middle';
-    target.fillStyle = '#fff';
-    const text = label.firstChild;
-    const range = document.createRange();
-    for (const {index,segment} of graphemes.segment(text.data)) {
-      range.setStart(text,index);
-      range.setEnd(text,index+segment.length);
-      const box = range.getBoundingClientRect();
-      target.fillText(segment,(box.left-bounds.left)*xScale,(box.top+box.height/2-bounds.top)*yScale);
-    }
-    const pixels = target.getImageData(0,0,headingSignal.width,headingSignal.height);
-    target.clearRect(0,0,pixels.width,pixels.height);
-    drawPhosphorDots(target,pixels.data,pixels.width,pixels.height,2.05*density,0,0);
-    return headingSignal;
-  }
-  dossierReader.addEventListener('dossier-selection',()=>{
-    const label = dossierReader.querySelector('.dossier-title');
-    if (!label || (dossierHeadingReady && !headingDisplay.crtLive)) return;
-    headingDisplay.hidden = false;
-    label.append(headingDisplay);
-    if (!dossierHeadingReady) {
-      dossierHeadingReady = true;
-      // The reader's glass already projects the title with the surrounding text.
-      window.createCrt(headingDisplay,{closeup:true,bendScale:0});
-      if (!headingDisplay.crtLive) { headingDisplay.remove(); return; }
-      headingDisplay.crtLive.setScene(drawDossierHeading,false);
-      new ResizeObserver(()=>headingDisplay.crtLive.invalidate()).observe(headingDisplay);
-    }
-    if (headingDisplay.crtLive) {
-      label.classList.add('dossier-heading-live');
-      headingDisplay.crtLive.invalidate();
-    }
-  });
-  dossierReader.addEventListener('close',()=>{
-    headingDisplay.hidden = true;
-    headingDisplay.remove();
-    headingSignal.width = headingSignal.height = 1;
-  });
 
   function filmPerforations(count,pitch,width,height,top) {
     const path = new Path2D();
@@ -1277,7 +1256,7 @@
     const path = categoryId.toUpperCase();
     const {text} = window.zoeaLocale;
     const tile = file && tileFor(works ? workPath : 'projects/tools/'+file.dataset.fileId);
-    const label = about ? text('aboutHeading','关于 ZOEA') : tile ? tile.querySelector('.file-name,.dossier-card-name').textContent.trim() : category.textContent;
+    const label = about ? text('aboutHeading','关于 ZOEA') : tile ? tileLabel(tile) : category.textContent;
     if (tile) file.querySelector('.file-stamp').textContent = tile.dataset.diskId;
     if (file && !works) {
       const version = file.querySelector('[data-i18n="fileVersion"] + dd')?.textContent.trim();
@@ -1301,6 +1280,7 @@
     }
     updateWorksStatus();
     toolDirectory.hidden = about || Boolean(file) || categoryId!=='tools';
+    gamesDirectory.hidden = about || Boolean(file) || categoryId!=='games';
     for (const button of disclosures) {
       if (button===privateToggle) {
         privateBody.hidden = worksReady.hidden;
@@ -1514,12 +1494,10 @@
     const entryTilt = bindGlassTilt(entryWindow,entryGlass,.72);
     entryWindow.addEventListener('close',entryTilt.resetTilt);
   }
-  window.bindDossierCurve(dossierReader,.20);
   const inspector = find('#dossier-zoom');
   window.bindDossierCurve(inspector,.36);
   const inspectorTilt = bindGlassTilt(inspector,inspector.querySelector('.preview-glass'),.24);
   inspector.addEventListener('close',inspectorTilt.resetTilt);
-  window.zoeaDossier.bindProfile(bindPreview(dossierReader,dossierReader.querySelector('.preview-glass'),[],.14));
   root.addEventListener('work-layout',()=>{
     if (workPath && !root.hidden && openFile) render();
   });
@@ -1611,7 +1589,7 @@
     const path = event.detail;
     const [,category,fileId] = path.split('/');
     const previous = current, previousCategory = selected, previousFile = openFile, previousWork = workPath;
-    const privateRoute = path==='projects/works/private' || isStudent(path);
+    const privateRoute = path==='projects/works/private' || isPrivateDetail(path);
     workPath = category==='works' && isDetail(path) ? path : null;
     if (!workPath && previousWork) window.zoeaDossier.showWork(null);
     if (privateRoute) privateExpanded = true;
@@ -1656,7 +1634,7 @@
   });
   root.addEventListener('dossier-entry-dismiss',()=>{
     privateExpanded = false;
-    if (isStudent(workPath)) location.replace('#projects/works');
+    if (isPrivateDetail(workPath)) location.replace('#projects/works');
     updateContent();
     privateToggle.focus({preventScroll:true});
   });
@@ -1692,11 +1670,25 @@
       location.hash='projects/'+button.dataset.category;
     });
   });
+  // Only the empty sample replays on click. A tap needs a short hold without hover.
+  gamesDirectory.querySelector('.game-cartridge[data-placeholder]')?.addEventListener('click',event=>{
+    const control=event.currentTarget;
+    if (!hoverable.matches) {
+      clearTimeout(tapTimer);
+      tappedCartridge=control;
+      tapTimer=setTimeout(()=>{
+        tappedCartridge=null;
+        if (!gamesDirectory.hidden) animateMedium(control);
+      },1350);
+    }
+    animateMedium(control,true);
+  });
   function updateLabelHighlight(event) {
     if (root.hidden || !event.target.closest(controlSelector)) return;
     const disk=event.target.closest(diskSelector);
-    if (disk && !(event.relatedTarget instanceof Node && disk.contains(event.relatedTarget))) {
-      moveShutter(disk);
+    if (disk && !(event.relatedTarget instanceof Node && disk.contains(event.relatedTarget)) &&
+        !(event.pointerType==='touch' && disk.matches('.game-cartridge'))) {
+      animateMedium(disk);
     }
     if (!root.crtLive) return;
     refreshLabels?.();

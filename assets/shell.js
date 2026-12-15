@@ -5,13 +5,15 @@
   const home = document.getElementById('zoea-monitor');
   const archive = document.getElementById('zoea-archive');
   const geometry = window.crtGeometry;
-  const fileTiles = new Map([...archive.querySelectorAll('.file-tile,.dossier-card-open')].map(tile=>[tile.hash.slice(1),tile]));
-  const projectRoutes = new Set(['projects','projects/works','projects/works/private','projects/tools']);
+  const fileTiles = new Map([...archive.querySelectorAll('.file-tile,.dossier-card-open,.dossier-resume-launch')].map(tile=>[tile.hash.slice(1),tile]));
+  const projectRoutes = new Set(['projects','projects/works','projects/works/private','projects/tools','projects/games']);
   // Student links only contain a shelf number. The actual cards exist after unlocking.
   const isStudent = path=>/^projects\/works\/private\/(?:0[1-9]|[1-9]\d+)$/.test(path);
   const isDetail = path=>fileTiles.has(path) || isStudent(path);
   const tileFor = path=>isStudent(path) ? archive.querySelector('.dossier-card-open[href="#'+path+'"]') : fileTiles.get(path);
-  window.zoeaRoutes = {isStudent,isDetail,tileFor};
+  const isPrivateDetail = path=>isStudent(path) || path==='projects/works/private/resume';
+  const tileLabel = tile=>tile.querySelector('.file-name,.dossier-card-name,[data-i18n="resume"]').textContent.trim();
+  window.zoeaRoutes = {isStudent,isDetail,isPrivateDetail,tileFor,tileLabel};
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const ctx = background.getContext('2d');
   const flowCtx = streamLayer.getContext('2d');
@@ -391,7 +393,8 @@
     const tile = tileFor(current);
     document.title = current==='home' ? 'ZOEA' :
       current==='about' ? text('about','关于')+' · ZOEA' :
-      tile ? tile.querySelector('.file-name,.dossier-card-name').textContent.trim()+' · ZOEA' : text('portfolioTitle','作品目录 · ZOEA');
+      current==='projects/games' ? text('games','游戏')+' · ZOEA' :
+      tile ? tileLabel(tile)+' · ZOEA' : text('portfolioTitle','作品目录 · ZOEA');
   }
 
   function switchView(view) {
