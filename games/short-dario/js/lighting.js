@@ -55,7 +55,7 @@
     constructor(){
       this.floor=surface(W,H);this.planes=planes.map(()=>({ctx:surface(W+40,H+12),key:""}));
       this.inks=new Map();this.playerMask=surface(204,158);this.shards=surface(195,95);
-      this.transient=surface(204,158);this.perchMask=surface(96,7);
+      this.aisle=surface(W,H-144);this.transient=surface(204,158);this.perchMask=surface(96,7);
     }
     ink(s,weight){
       const level=Math.round(clamp(weight,0,1)*32);
@@ -144,8 +144,18 @@
       const lift=Math.max(0,foot-(v.top+188*v.scale))+
         (e.type==="runner" && [7,9].includes(v.frame)?2:0);
       const fade=1-clamp(((e.dead||0)-.25)/.26,0,1);
-      this.cast(c,{key:v.atlas,asset:v.atlas,frame:v.frame,mirror:v.mirror,x:v.left,y:v.top,w:w*v.scale,
-        h:h*v.scale,foot,clipFoot:foot,strength:fade/(1+lift/32)},l);
+      // The middle aisle ends at y=183, half a unit before the counter.
+      // Project across the visible floor toward the back of the aisle.
+      // Keep the actual ground anchor when a stride lifts the sprite.
+      const s={key:v.atlas,asset:v.atlas,frame:v.frame,mirror:v.mirror,
+        x:v.left,y:v.top,w:w*v.scale,h:h*v.scale,foot:foot+.7,clipFoot:foot};
+      const strength=fade/(1+lift/32);
+      const side=clamp((W/2-e.x)/60,-1,1);
+      this.project(c,s,l.shearX*.48+side*.47,-Math.min(.205,l.scaleY*.58),strength*l.castAlpha/.48);
+      // The overhead lamps keep a dense contact at the shoes, even in the
+      // existing shade of the side desks. Use the same pose as the long cast.
+      this.project(c,s,side*.115,-.094,
+        strength*(.74+l.contactAlpha*.5),1.41);
     }
     player(c,r,l){
       const rig=r.game.playerRig();
@@ -223,7 +233,6 @@
         c.drawImage(this.staticPlane(i,l,g,frames),Math.round(m.x)-20,Math.round(m.y)-5);c.restore();
       }
       c.save();this.clip(c,indoor,Math.ceil(front));
-      for(const e of show)this.actor(c,r,e,l);
       if(withForeground)this.drops(c,r,l);
       c.restore();
       if(withForeground){
@@ -238,13 +247,25 @@
       c.globalCompositeOperation="source-over";
       const ctx=r.ctx;ctx.save();ctx.globalCompositeOperation="multiply";
       ctx.globalAlpha=Math.max(l.castAlpha,l.contactAlpha);ctx.drawImage(c.canvas,0,0,W,H);ctx.restore();
+      // Desk shadows can cover the entire aisle. Composite all walking actors
+      // once on a separate strip so the desk mask cannot erase their contact.
+      if(show.some(e=>!e.gone && !e.perch && (e.zone==="mid" || e.zone==="near"))){
+        const a=this.aisle;white(a);a.save();a.translate(0,-144);
+        this.clip(a,indoor,Math.ceil(front));
+        for(const e of show)this.actor(a,r,e,l);
+        a.restore();
+        a.globalCompositeOperation="screen";a.fillStyle=l.castColor;a.fillRect(0,0,W,a.canvas.height);
+        a.globalCompositeOperation="source-over";
+        ctx.save();ctx.globalCompositeOperation="multiply";ctx.globalAlpha=.56;
+        ctx.drawImage(a.canvas,0,144);ctx.restore();
+      }
     }
     perch(r,e,owner,l){
       const g=r.game, v=g.enemyView(e), p=g.project(owner.x,owner.foot-owner.height,owner.plane);
       const w=Math.round(v.scale*art[v.atlas].cell[0]),left=Math.round(v.left),top=Math.ceil(p.y),c=this.perchMask;
       c.clearRect(0,0,96,7);
       const artCell=art[v.atlas].cell, lip=(p.y-v.top)/v.scale;
-      if(lip<=0)return;
+      if(lip<=0 || (!e.perch && lip>artCell[1]) || (e.chargeHitAt!=null && e.dead))return;
       const row=clamp(Math.floor(lip)-19,0,artCell[1]-20);
       c.save();if(v.mirror){c.translate(w,0);c.scale(-1,1);}
       c.drawImage(images[v.atlas],v.frame*artCell[0],row,artCell[0],20,0,0,w,4);c.restore();
@@ -258,7 +279,7 @@
       c.restore();
       c.globalCompositeOperation="source-in";c.fillStyle=l.castColor;c.fillRect(0,0,96,7);
       c.globalCompositeOperation="source-over";
-      const dst=r.ctx;dst.save();dst.globalAlpha=l.contactAlpha*.78;dst.drawImage(c.canvas,left,top);dst.restore();
+      const dst=r.ctx;dst.save();dst.globalAlpha=(.37+l.contactAlpha*.42)*(1-clamp(((e.dead||0)-.25)/.26,0,1));dst.drawImage(c.canvas,left,top);dst.restore();
     }
   }
   Dario.lighting=Object.freeze({modes,period,phaseAt,getLightState,lightFor,boxOfProp,ShadowLayer});

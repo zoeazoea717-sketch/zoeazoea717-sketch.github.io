@@ -1630,7 +1630,15 @@
             }else this.sceneryProp(s.frame?{...item,frame:s.frame}:item);
           }
           if(this.shadows && s.phase==="standing"){
-            for(const e of show)if(!e.gone && e.perch?.owner===item)this.shadows.perch(this,e,item,light);
+            const lane=item.asset==="frontCounter"?"near":item.asset==="partitionMid"?"mid":null;
+            for(const e of show){
+              if(e.gone)continue;
+              if(e.perch ? e.perch.owner===item : lane && e.zone===lane &&
+                Math.abs(g.coverY(e)-g.project(item.x,item.foot-item.height+1,item.plane).y)<.01 &&
+                Math.abs(e.x-item.x)<item.height*art[item.asset].cell[0]/art[item.asset].cell[1]/2){
+                this.shadows.perch(this,e,item,light);
+              }
+            }
           }
           if(!Object.hasOwn(frames,item.asset) && (s.frame || g.office.events.some(e=>e.owner===item))){
               this.ctx.save();this.applyPlane(item.plane);this.officeEffects(s);this.ctx.restore();
