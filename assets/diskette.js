@@ -82,14 +82,22 @@ window.zoeaDiskette = (() => {
   // The price trace follows the underline on the left half of the artwork.
   const ticker=new Path2D('M13.5 56.5L15.4 55.8H21L25.7 58L31 56L35 58L39.6 56.5L45 58.4L51 56.4L54.6 58.5L59 56.7L61 58L63 56.9L70.7 60.4');
   const sparkle=new Path2D('M-1 1L-11 0L-1 -1L0 -7L1 -1L11 0L1 1L0 7Z');
-  function drawCartridgeLabel(ctx,image,boost,target,{ink,rect}) {
+  function drawCartridgeLabel(ctx,cover,boost,target,{ink,rect}) {
     ctx.save();
     ctx.clip(label);
     rect(11,10,118,57.5,6);
-    if (image.naturalWidth) {
+    // Network fetches and image decoding can finish after the first frame.
+    // Never cache an empty sheet. The small JPEG travels with the HTML.
+    const image=cover.find(img=>img.complete && img.naturalWidth);
+    if (image) {
       ctx.globalAlpha=.66+.075*boost;
       ctx.drawImage(darioInsert(image),11,10,118,57.5);
       ctx.globalAlpha=1;
+    } else {
+      ctx.fillStyle=ink(80);
+      ctx.font='italic bold 14px monospace';
+      ctx.textAlign='center';
+      ctx.fillText('SHORT DARIO',70,45,108);
     }
     // A short current pulse travels from the chart to the glint on the glasses.
     if (boost>0) {

@@ -83,6 +83,8 @@
   let labelLayout;
   // Cache document geometry once per layout. Scrolling moves this sheet behind fixed CRT glass.
   let offsetY = 0, bleed = 0;
+  // Position of the cached signal in document space, independent of the glass.
+  let sheet, headingStamp;
   const coverAnimations = new Map();
 
   function paintCardImage({image,imageBox,open}) {
@@ -141,8 +143,8 @@
       if (root.hidden || document.hidden || root.querySelector('dialog[open]')) return;
       const card = labelLayout?.cardLayouts.find(item=>item.image===image);
       if (!card || !animation.strip.naturalWidth) return;
-      const top = offsetY + card.imageBox.top;
-      if (top >= display.clientHeight+bleed || top+card.imageBox.height <= -bleed) return;
+      const top = card.imageBox.top-(sheet?.top ?? -offsetY);
+      if (top >= (sheet?.height ?? display.clientHeight+2*bleed)-bleed || top+card.imageBox.height <= -bleed) return;
       if (reduced.matches) animation.frame = 0;
       paintCardImage(card);
       root.crtLive.invalidate();
@@ -348,7 +350,7 @@
       const face=control.querySelector('.disk-face');
       if (!face?.getClientRects().length) continue;
       const box={...measureBox(face),serial:control.dataset.diskId};
-      if (control.matches('.game-cartridge')) box.cartridge=face.querySelector('img');
+      if (control.matches('.game-cartridge')) box.cartridge=[...face.querySelectorAll('img')];
       faces.set(control,box);
     }
     const emptySlots = [];
@@ -490,8 +492,9 @@
     labelsCtx.clearRect(0,0,width,height);
     labelsCtx.globalAlpha = 1;
     const scaleX = width/display.clientWidth;
-    const scaleY = height/(display.clientHeight+2*bleed);
-    labelsCtx.setTransform(scaleX,0,0,scaleY,0,(offsetY+bleed)*scaleY);
+    const scaleY = height/(sheet?.height ?? display.clientHeight+2*bleed);
+    const origin = sheet ? -sheet.top : offsetY;
+    labelsCtx.setTransform(scaleX,0,0,scaleY,0,(origin+bleed)*scaleY);
     const {layout,cardLayouts,emptySlots,aboutRules,dossierBars,bay,engravings,soundIcon,contactIcons,tiles,groups,properties,files,actions,example,focusBoxes,staticWindows} = labelLayout ?? measureLabels();
     for (const {icon,width} of files) paintFileIcon(icon,width,Math.max(1,scaleX));
     if (root.crtLive) {
@@ -627,7 +630,7 @@
       }
       for (const card of cardLayouts) {
         const {box,imageBox,open}=card;
-        if (box.top+offsetY>display.clientHeight+bleed || box.top+box.height+offsetY < -bleed) continue;
+        if (box.top+origin+bleed>height/scaleY || box.top+box.height+origin < -bleed) continue;
         window.zoeaDiskette.draw(labelsCtx,{...box,imageBox},mediaState(open));
         paintCardImage(card);
       }
@@ -1123,7 +1126,14 @@
 
   function drawHeading(width,height,scale) {
     const box = labelLayout.heading;
-    if (box.top+box.height+offsetY < -bleed || box.top+offsetY>display.clientHeight+bleed) return;
+    const origin = sheet ? -sheet.top : offsetY;
+    if (box.top+box.height+origin < -bleed) return;
+    const x = box.left*width/display.clientWidth;
+    const y = (box.top+origin+bleed)*height/(sheet?.height ?? display.clientHeight+2*bleed);
+    if (headingStamp) {
+      sourceCtx.drawImage(headingStamp,Math.round(x),Math.round(y));
+      return;
+    }
     const style = getComputedStyle(heading);
     titleLayer.width = Math.ceil(box.width*scale)+4;
     titleLayer.height = Math.ceil(box.height*scale)+4;
@@ -1134,10 +1144,12 @@
       titleCtx.fillText(line.text,(line.left-box.left)*scale,(line.middle-box.top)*scale);
     }
     const text = titleCtx.getImageData(0,0,titleLayer.width,titleLayer.height).data;
-    const x = box.left*width/display.clientWidth;
-    const y = (box.top+offsetY+bleed)*height/(display.clientHeight+2*bleed);
     const pitch = Math.max(1.5,Math.min(2.05,parseFloat(style.fontSize)/22)*scale);
-    drawPhosphorDots(sourceCtx,text,titleLayer.width,titleLayer.height,pitch,x,y);
+    headingStamp=document.createElement('canvas');
+    headingStamp.width=titleLayer.width;
+    headingStamp.height=titleLayer.height;
+    drawPhosphorDots(headingStamp.getContext('2d'),text,titleLayer.width,titleLayer.height,pitch,0,0);
+    sourceCtx.drawImage(headingStamp,Math.round(x),Math.round(y));
   }
 
   const intro = find('.intro');
@@ -1149,6 +1161,7 @@
     controls = [...root.querySelectorAll(controlSelector)].filter(control=>!control.closest('dialog'));
     for (const control of controls) control.style.transform = '';
     if (!root.crtLive) for (const face of root.querySelectorAll('.disk-face')) face.style.transform='';
+    sheet=headingStamp=null;
     titleStamps.clear();
     labelLayout = measureLabels();
     paintViewport();
@@ -1169,17 +1182,27 @@
     bleed = Math.ceil(.1*h+.04*w);
     updateHitAreas(w,h);
     if (root.crtLive) {
-      const captureHeight = h+2*bleed;
-      root.crtLive.setSignalY(h/captureHeight,bleed/captureHeight);
+      const scroll=-offsetY;
+      const outside=!sheet || sheet.w!==w || sheet.h!==h ||
+        scroll<sheet.top-1 || scroll>sheet.top+sheet.extra+1;
+      if (outside) {
+        // Keep a bounded band around the viewport, including curved overscan.
+        // Short details fit once. Long documents move the band in chunks.
+        const range=Math.max(0,root.offsetHeight-h);
+        const extra=Math.min(range,Math.ceil(h*.95));
+        const top=Math.max(0,Math.min(range-extra,Math.round(scroll-extra/2)));
+        const captureHeight=h+extra+2*bleed;
+        const scale=Math.min(Math.max(1,devicePixelRatio || 1),2.5,Math.sqrt(8700000/(w*captureHeight)),8192/captureHeight);
+        const width=Math.round(w*scale),height=Math.round(captureHeight*scale);
+        sheet={top,extra,height:captureHeight,w,h};
+        refreshLabels=()=>drawLabels(width,height);
+        refreshLabels();
+        root.crtLive.setScene(()=>drawSignal(width,height,scale,true),false);
+        for (const animation of coverAnimations.values()) animation.update();
+      }
+      root.crtLive.setSignalY(h/sheet.height,(bleed+scroll-sheet.top)/sheet.height);
       root.crtLive.setArtworkBounds([0,0,0,0]);
       root.crtLive.setPanel(viewportBounds(labelLayout.panel));
-      const scale = Math.min(Math.max(1,devicePixelRatio || 1),2.5,Math.sqrt(7500000/(w*captureHeight)));
-      const width = Math.round(w*scale), height = Math.round(captureHeight*scale);
-      refreshLabels = ()=>drawLabels(width,height);
-      refreshLabels();
-      root.crtLive.setScene(()=>drawSignal(width,height,scale,true),false);
-      // Embedded sheets may decode and enter the viewport before the first layout.
-      for (const animation of coverAnimations.values()) animation.update();
       root.crtLive.present(performance.now());
       root.classList.add('crt-ready');
     } else {
@@ -1628,6 +1651,7 @@
   }
   document.addEventListener('zoea-language-change',updateContent);
   root.addEventListener('dossier-lock',()=>{
+    sheet=headingStamp=null;
     titleStamps.clear();
     worksUnlocked = false;
     updateContent();

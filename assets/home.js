@@ -2,7 +2,7 @@
   const root = document.getElementById('zoea-monitor');
   const geometry = window.crtGeometry;
   window.createCrt(root);
-  const terrainRenderer = root.crtLive && window.createTerrainRenderer?.();
+  const terrainRenderer = root.crtLive?.terrain;
   const screen = root.querySelector('.screen');
   const canvas = root.querySelector('.crt-signal');
   const ctx = canvas.getContext('2d',{alpha:false});
@@ -32,18 +32,18 @@
   const strokeLevels = 16;
   const ink = Array.from({length:strokeLevels+1},(_,i)=>'rgba(255,255,255,'+i/strokeLevels+')');
 
-  function getTerrainSprites(size,scale) {
-    const key = size+'@'+scale;
+  function getTerrainSprites(size,scale,letters=glyphs,bold=false) {
+    const key = size+'@'+scale+letters;
     if (terrainSprites.has(key)) return terrainSprites.get(key);
     const tile = Math.ceil(size*scale*2);
-    const atlas = makeLayer(tile*glyphs.length,tile);
-    atlas.font = size*scale+'px Consolas, monospace';
+    const atlas = makeLayer(tile*letters.length,tile);
+    atlas.font = (bold ? '700 ' : '')+size*scale+'px Consolas, monospace';
     atlas.textAlign = 'center';
     atlas.textBaseline = 'middle';
     atlas.fillStyle = '#fff';
     let inkAbove = 0, inkWidth = 0;
-    for (let i=0;i<glyphs.length;i++) {
-      const glyph = glyphs[i];
+    for (let i=0;i<letters.length;i++) {
+      const glyph = letters[i];
       const bounds = atlas.measureText(glyph);
       inkAbove = Math.max(inkAbove,bounds.actualBoundingBoxAscent);
       inkWidth = Math.max(inkWidth,bounds.actualBoundingBoxLeft,bounds.actualBoundingBoxRight);
@@ -54,7 +54,7 @@
     return sprite;
   }
 
-  function prepareTerrain(w,h,scale,padX=0,padB=0) {
+  function prepareTerrain(w,h,scale,padX=0,padB=0,padTop=0) {
     if (terrainGrid?.w===w && terrainGrid.h===h && terrainGrid.scale===scale && terrainGrid.padX===padX && terrainGrid.padB===padB) return terrainGrid.rows;
     terrainSprites.clear();
     const tw = w+padX*2, th = h+padB;
@@ -75,8 +75,10 @@
       rows.push({depth,perspective,step,size,points,unresolved,distanceGain,sprite:getTerrainSprites(size,scale),
         strokes:Array.from({length:strokeLevels+1},()=>[])});
     }
-    const renderer = terrainRenderer?.available && terrainRenderer.resize(tw,th,scale,rows) ? terrainRenderer : null;
-    terrainGrid = {w,h,scale,padX,padB,tw,th,rows,renderer};
+    const {pitchY}=logoMetrics(w,h);
+    const logo=getTerrainSprites(pitchY*1.03,scale,logoGlyphs,true);
+    const renderer=terrainRenderer?.available && terrainRenderer.resize(tw,th,scale,rows,padX,padTop,logo) ? terrainRenderer : null;
+    terrainGrid = {w,h,scale,padX,padB,tw,th,rows,renderer,logo};
     return rows;
   }
   function paint(surface) {
@@ -199,7 +201,7 @@
     target.globalAlpha = 1;
   }
 
-  function drawTerminal(target,w,h,time,still,transform,bend) {
+  function drawTerminal(target,w,h,time,still,transform,bend,renderer) {
     if (terminalLayout?.w!==w || terminalLayout.h!==h || terminalLayout.bend!==bend) {
       const origin = screen.getBoundingClientRect();
       const label = terminalLabel.getBoundingClientRect();
@@ -216,12 +218,18 @@
     }
     const layout = terminalLayout;
     const highlighted = terminal.matches(':hover,:focus-visible');
-    drawTextCells(target,layout.cells,layout.x,layout.y,highlighted);
-    if (still || time%1.35<.675) {
-      target.globalAlpha = highlighted ? 1 : .91;
-      target.fillRect(layout.cx,layout.cy,layout.cw,layout.ch);
+    const caretOn=still || time%1.35<.675;
+    function paintTerminal(target) {
+      drawTextCells(target,layout.cells,layout.x,layout.y,highlighted);
+      if (caretOn) {
+        target.globalAlpha = highlighted ? 1 : .91;
+        target.fillRect(layout.cx,layout.cy,layout.cw,layout.ch);
+        target.globalAlpha = 1;
+      }
     }
-    target.globalAlpha = 1;
+    if (renderer) renderer.control(0,Number(highlighted)*2+Number(caretOn),transform,
+      (layout.x+layout.cx+layout.cw)/2,layout.cy,paintTerminal);
+    else paintTerminal(target);
     const [px,py] = screenPoint(layout.x,layout.y,w,h,transform,layout.left,layout.top,bend);
     const dx = px-layout.left, dy = py-layout.top;
     if (Math.abs(terminalX-dx)>.10 || Math.abs(terminalY-dy)>.10) {
@@ -233,7 +241,7 @@
     root.classList.add('crt-terminal-ready');
   }
 
-  function drawPortals(target,w,h,transform,bend) {
+  function drawPortals(target,w,h,transform,bend,renderer) {
     if (portalLayout?.w!==w || portalLayout.h!==h || portalLayout.bend!==bend) {
       if (portalIcons.some(({image})=>image && (!image.complete || !image.naturalWidth))) return;
       const origin = screen.getBoundingClientRect();
@@ -246,24 +254,29 @@
       });
       portalLayout = {w,h,bend,icons};
     }
+    let slot=0;
     for (const {portal,x,y,sx,sy,width,height} of portalLayout.icons) {
       const {control,image,mark} = portal;
-      if (image) {
-        const bright = control.matches(':hover, :focus-visible');
-        target.globalAlpha = bright ? 1 : .78;
-        target.drawImage(window.crtIconMask(image),sx-width/2,sy-height/2,width,height);
-        target.globalAlpha = 1;
-      } else if (control.matches('.crt-mute')) {
-        window.drawCrtSoundIcon(target,control,sx,sy,width);
-      } else {
-        const text = mark.textContent;
-        if (portal.text!==text) {
-          const {fontWeight,fontSize,fontFamily} = getComputedStyle(mark);
-          portal.cells = measureTextCells(text,width,height,fontWeight+' '+fontSize+' '+fontFamily,'center');
-          portal.text = text;
+      function paintPortal(target) {
+        if (image) {
+          const bright = control.matches(':hover, :focus-visible');
+          target.globalAlpha = bright ? 1 : .78;
+          target.drawImage(window.crtIconMask(image),sx-width/2,sy-height/2,width,height);
+          target.globalAlpha = 1;
+        } else if (control.matches('.crt-mute')) {
+          window.drawCrtSoundIcon(target,control,sx,sy,width);
+        } else {
+          const text = mark.textContent;
+          if (portal.text!==text) {
+            const {fontWeight,fontSize,fontFamily} = getComputedStyle(mark);
+            portal.cells = measureTextCells(text,width,height,fontWeight+' '+fontSize+' '+fontFamily,'center');
+            portal.text = text;
+          }
+          drawTextCells(target,portal.cells,sx-width/2,sy-height/2,control.matches(':hover,:focus-visible'));
         }
-        drawTextCells(target,portal.cells,sx-width/2,sy-height/2,control.matches(':hover,:focus-visible'));
       }
+      if (renderer) renderer.control(++slot,control.matches(':hover,:focus-visible'),transform,sx,sy,paintPortal);
+      else paintPortal(target);
 
       // Align each native hit area with the rendered icon after projection.
       const [px,py] = screenPoint(sx,sy,w,h,transform,x,y,bend);
@@ -279,7 +292,7 @@
     root.classList.add('crt-portals-ready');
   }
 
-  function drawLogo(target,w,h,time,pointerX,pointerY,still,live) {
+  function logoMetrics(w,h) {
     const wide = w/h>1.3;
     const logoAspect = 4.7;
     const height = Math.min(h*(wide?.255:.197),w*(wide?.76:.84)/logoAspect);
@@ -287,9 +300,13 @@
     const logoHeight = Math.max(1,Math.round(height));
     const left = (w-logoWidth)/2;
     const top = h*.445-logoHeight;
-    const alpha = getLogoMask(logoWidth,logoHeight);
     const rows = wide ? 21 : 15;
-    const pitchY = logoHeight/rows;
+    return {left,top,logoWidth,logoHeight,rows,pitchY:logoHeight/rows};
+  }
+
+  function drawLogo(target,w,h,time,pointerX,pointerY,still,live,renderer) {
+    const {left,top,logoWidth,logoHeight,rows,pitchY}=logoMetrics(w,h);
+    const alpha = getLogoMask(logoWidth,logoHeight);
     const columns = Math.round(logoWidth/(pitchY*.83));
     const pitchX = logoWidth/columns;
 
@@ -300,6 +317,13 @@
     const transform = foregroundTransform(w,h,pointerX,pointerY);
     target.transform(transform.a,transform.b,transform.c,transform.d,transform.e,transform.f);
     target.fillStyle = '#fff';
+    function paintLetter(index,x,y,opacity) {
+      if (renderer) renderer.letter(terrainGrid.logo,index,left+x,top+y,opacity,transform);
+      else {
+        target.globalAlpha=opacity;
+        target.fillText(logoGlyphs[index],left+x,top+y);
+      }
+    }
     const pointerDistance = Math.hypot(pointerX,pointerY);
     for (let row=0;row<rows;row++) {
       const y = (row+.5)*pitchY;
@@ -323,18 +347,16 @@
         const count=logoGlyphs.length;
         // Only a freshly changed cell retains its old numeral. No feedback buffer.
         if (!still && refresh && fraction<.095) {
-          target.globalAlpha=coverage*.32*(1-fraction/.095)**2;
-          target.fillText(logoGlyphs[(index+count-5)%count],left+x,top+y);
+          paintLetter((index+count-5)%count,x,y,coverage*.32*(1-fraction/.095)**2);
         }
-        target.globalAlpha=brightness;
-        target.fillText(logoGlyphs[index%count],left+x,top+y);
+        paintLetter(index%count,x,y,brightness);
       }
     }
     target.globalAlpha = 1;
     if (live) {
       const bend = geometry.bend;
-      drawTerminal(target,w,h,time,still,transform,bend);
-      drawPortals(target,w,h,transform,bend);
+      drawTerminal(target,w,h,time,still,transform,bend,renderer);
+      drawPortals(target,w,h,transform,bend,renderer);
     }
     target.restore();
   }
@@ -355,7 +377,6 @@
     const rows = prepareTerrain(w,h,scale,padX,padB);
     const {tw,th} = terrainGrid;
     const renderer = terrainGrid.renderer?.available ? terrainGrid.renderer : null;
-    renderer?.begin();
     for (const {depth,perspective,points} of rows) {
       const worldZ = depth+travel;
       for (const point of points) {
@@ -495,21 +516,26 @@
         }
       }
     }
-    renderer?.draw(target,tw,th);
     target.restore();
   }
 
-  function buildSignal(w,h,scale=1,time=0,pointerX=0,pointerY=0,still=true,live=false,padX=0,padTop=0,padB=0) {
+  function buildSignal(w,h,scale=1,time=0,pointerX=0,pointerY=0,still=true,live=false,padX=0,padTop=0,padB=0,force=false) {
     seed = 71593;
     const totalW = w+padX*2, totalH = h+padTop+padB;
     const width = Math.round(totalW*scale), height = Math.round(totalH*scale);
-    if (layers?.[0].canvas.width !== width || layers[0].canvas.height !== height) {
+    prepareTerrain(w,h,scale,padX,padB,padTop);
+    const renderer=terrainGrid.renderer;
+    if (renderer) {
+      renderer.begin();
+      if (force) renderer.invalidateControls();
+    }
+    if (!renderer && (layers?.[0].canvas.width !== width || layers[0].canvas.height !== height)) {
       layers = Array.from({length:live ? 1 : 3},()=>makeLayer(width,height));
     }
-    const [signal,diffuse,halo] = layers;
+    const [signal,diffuse,halo] = renderer ? [ctx] : layers;
     signal.setTransform(scale,0,0,scale,padX*scale,padTop*scale);
     signal.fillStyle = '#000';
-    signal.fillRect(-padX,-padTop,totalW,totalH);
+    if (!renderer) signal.fillRect(-padX,-padTop,totalW,totalH);
     if (!live) drawBackground(signal,w,h,scale);
     const horizon = h*(.555+pointerY*.012);
 
@@ -520,24 +546,35 @@
       const size = 1+intensity*.78;
       if (intensity<.19 || (Math.abs(x-w*.5)<Math.max(106,w*.115) && Math.abs(y-h*.5)<h*.055)) continue;
       const light = still ? 1 : .84+.16*Math.cos(time*1.35+i*.71);
-      signal.fillStyle = 'rgba(255,255,255,'+(.095+intensity*.43)*light+')';
-      signal.fillRect(x,y,size,size);
-      if (intensity>.90) {
-        signal.fillRect(x-2,y+.55,5.8,.68);
-        signal.fillRect(x+.55,y-2,.68,5.8);
+      const strength=(.095+intensity*.43)*light;
+      if (renderer) {
+        renderer.star(x,y,size,size,strength);
+        if (intensity>.90) {
+          renderer.star(x-2,y+.55,5.8,.68,strength);
+          renderer.star(x+.55,y-2,.68,5.8,strength);
+        }
+      } else {
+        signal.fillStyle = 'rgba(255,255,255,'+strength+')';
+        signal.fillRect(x,y,size,size);
+        if (intensity>.90) {
+          signal.fillRect(x-2,y+.55,5.8,.68);
+          signal.fillRect(x+.55,y-2,.68,5.8);
+        }
       }
     }
 
     drawTerrain(signal,w,h,horizon,time,pointerX,pointerY,still,scale,padX,padB);
+    const glow=renderer ? renderer.glow : fillGlow.bind(null,signal);
     signal.globalCompositeOperation = 'screen';
     const lightX = w*(.51+pointerX*.047);
     const light = still ? 1 : 1+.08*Math.sin(time*1.15);
-    fillGlow(signal,lightX,horizon+h*.059,w*.34,h*.074,.285*light);
-    fillGlow(signal,lightX,horizon+h*.052,w*.19,h*.012,.32*light);
+    glow(lightX,horizon+h*.059,w*.34,h*.074,.285*light);
+    glow(lightX,horizon+h*.052,w*.19,h*.012,.32*light);
     signal.globalCompositeOperation = 'source-over';
     // Light reflected back from the plane of the logo, clear of the caret.
-    fillGlow(signal,w*(.50+pointerX*.015),h*.315,w*.48,h*.148,.038);
-    drawLogo(signal,w,h,time,pointerX,pointerY,still,live);
+    glow(w*(.50+pointerX*.015),h*.315,w*.48,h*.148,.038);
+    drawLogo(signal,w,h,time,pointerX,pointerY,still,live,renderer);
+    if (renderer) return renderer.output;
     if (live) return signal.canvas;
 
     diffuse.filter = 'blur('+Math.max(2.3,h*.0075)*scale+'px)';
@@ -636,7 +673,7 @@
       root.crtLive.setSignalX(width/totalW, padX/totalW);
       root.crtLive.setSignalY(height/totalH, padTop/totalH);
       const scale = Math.min(Math.max(1,density),2.5,Math.sqrt(7500000/(totalW*totalH)));
-      root.crtLive.setScene((time,x,y,still)=>buildSignal(width,height,scale,time,x,y,still,true,padX,padTop,padB));
+      root.crtLive.setScene((time,x,y,still,force)=>buildSignal(width,height,scale,time,x,y,still,true,padX,padTop,padB,force));
       return;
     }
     const scale = Math.min(1.35,1140/width,1000/height);

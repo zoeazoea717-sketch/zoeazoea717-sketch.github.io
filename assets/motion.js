@@ -405,7 +405,8 @@ window.createCrt = function createCrt(root,{closeup=false,bendScale=1,pointerSur
     uniforms.diskFrame=gl.getUniformLocation(program,'diskFrame[0]');
     uniforms.diskPose=gl.getUniformLocation(program,'diskPose[0]');
   }
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  const signalTexture=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, signalTexture);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -466,7 +467,7 @@ window.createCrt = function createCrt(root,{closeup=false,bendScale=1,pointerSur
       if (!home && !closeup) {
         gl.uniform1i(uniforms.reading,root.dataset.view==='about' || root.hasAttribute('data-file-open') ? 1 : 0);
       }
-      upload(renderScene(still ? 0 : seconds, pointerX, pointerY, still));
+      upload(renderScene(still ? 0 : seconds, pointerX, pointerY, still, lastScene===-Infinity));
       lastScene = now;
     }
     const scale = Math.min(Math.max(1, devicePixelRatio), 2.5, Math.sqrt(7500000/(w*h)));
@@ -558,15 +559,21 @@ window.createCrt = function createCrt(root,{closeup=false,bendScale=1,pointerSur
     if (layer.width !== textureWidth || layer.height !== textureHeight) {
       textureWidth = layer.width;
       textureHeight = layer.height;
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, layer);
+      if (layer.renderToSignal) {
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,textureWidth,textureHeight,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+      } else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,layer);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    } else {
+    } else if (!layer.renderToSignal) {
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, layer);
     }
+    if (layer.renderToSignal) layer.renderToSignal();
     gl.generateMipmap(gl.TEXTURE_2D);
   }
 
   root.crtLive = {
+    // Render the moving scene directly into the phosphor texture. Avoid a
+    // WebGL → 2D canvas → WebGL transfer and a GPU readback every frame.
+    terrain:home ? window.createTerrainRenderer?.(gl,program,signalTexture) : null,
     setSignalX(scale,offset) { gl.uniform2f(uniforms.signalX,scale,offset); },
     setSignalY(scale,offset) { gl.uniform2f(uniforms.signalY,scale,offset); },
     setPanel(bounds) { panelBounds = bounds; },
