@@ -6,27 +6,225 @@
   <meta name="theme-color" content="#100905">
   <title>ZOEA</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23170d07'/%3E%3Cpath fill='%23ffbe79' d='M2 3h9v2H2zm7 2h2v2H9zM7 7h2v2H7zM5 9h2v2H5zM3 11h7v2H3zm8 0h4v2h-4z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./assets/site.css?v=20261215-resume-1">
-  <link rel="stylesheet" href="./assets/home.css?v=art-polish-2">
-  <link rel="stylesheet" href="./assets/archive.css?v=20261215-fc01-3">
-  <link rel="stylesheet" href="./assets/private-archive.css?v=20261215-resume-1">
-  <link rel="stylesheet" href="./assets/private-entry.css?v=20261215-resume-1">
-  <link rel="stylesheet" href="./assets/popup.css?v=20261215-resume-1">
+  <!-- Keep the first screen self-contained so it can paint before external CSS. -->
+  <style>
+    html[data-boot] { background:#100804; }
+    html[data-boot] #crt-screen { visibility:hidden; }
+    html[data-boot] { overscroll-behavior:none; }
+    html[data-boot] body { margin:0; }
+    #zoea-boot {
+      position:fixed; inset:0; z-index:2147483647; display:grid; place-items:center;
+      margin:0; color:#ffbf79; font:14px/1.4 'Lucida Console','Courier New',monospace;
+      background:radial-gradient(ellipse at 44% 40%,#291407 0%,#160b05 54%,#090402 98%);
+      isolation:isolate; text-shadow:0 0 4px #ff9e46a8,0 0 14px #ff892d66;
+      touch-action:none; user-select:none;
+    }
+    #zoea-boot[hidden], #zoea-boot [hidden] { display:none; }
+    #zoea-boot::before, #zoea-boot::after { content:""; position:absolute; inset:0; pointer-events:none; }
+    #zoea-boot::before {
+      z-index:-1; background:radial-gradient(#e9985059 .65px,transparent .95px) 50% 50%/5px 5px;
+      mask-image:radial-gradient(ellipse 37% 25% at center,#0002,#0009 80%,#0006);
+    }
+    #zoea-boot::after { background:repeating-linear-gradient(#13050026 0 1px,transparent 1px 3px); }
+    #zoea-boot .boot-console { width:min(76vw,376px); position:relative; }
+    #zoea-boot .boot-line { display:flex; align-items:flex-end; justify-content:space-between; }
+    #zoea-boot svg { display:block; width:116px; height:28px; fill:#ffd198; filter:drop-shadow(0 0 4px #ffa74691); }
+    #zoea-boot .boot-percent { font-weight:bold; font-size:20px; line-height:1; color:#ffdbab; }
+    #zoea-boot .boot-track {
+      margin:15px 0 10px; border:1px solid #bd743a; padding:3px; background:#100805;
+      box-shadow:0 0 9px #f2973629,inset 0 0 5px #ff8e2633;
+    }
+    #zoea-boot .boot-cells { mask:repeating-linear-gradient(to right,black 0 calc(3.125% - 2px),transparent calc(3.125% - 2px) 3.125%); background:#502a14; }
+    #zoea-boot .boot-fill {
+      height:12px; width:0; background:linear-gradient(to right,#d88740,#ffba69 85%,#ffe6be);
+      box-shadow:0 0 11px #ffaf64; transition:width 100ms linear;
+    }
+    #zoea-boot .boot-caption { font-size:13px; letter-spacing:.06em; color:#eaa969; }
+    #zoea-boot .boot-caption::before { content:"> "; }
+    #zoea-boot .boot-actions { position:absolute; top:calc(100% + 14px); }
+    #zoea-boot button { cursor:pointer; padding:6px 10px; border:1px solid #b57339; font:inherit; background:#1d0f08; color:inherit; }
+    #zoea-boot button:is(:hover,:focus-visible) { color:#ffdfb6; outline:1px solid currentColor; }
+    @media (prefers-reduced-motion:no-preference) {
+      #zoea-boot .boot-cursor { animation:boot-blink 1.1s steps(2,end) infinite; }
+      @keyframes boot-blink { 50% { opacity:.24; } }
+    }
+    @media (prefers-reduced-motion:reduce) { #zoea-boot .boot-fill { transition:none; } }
+  </style>
+</head>
+<body>
+<div id="zoea-boot" hidden>
+  <div class="boot-console">
+    <div class="boot-line" aria-hidden="true">
+      <svg viewBox="0 0 29 7" shape-rendering="crispEdges">
+        <path fill-rule="evenodd" d="M0 0h5v2H4v1H3v1H2v1H1v1h4v1H0V5h1V4h1V3h1V2h1V1H0z M7 0h3v1h1v5h-1v1H7V6H6V1h1z M7 1v5h3V1z M12 0h5v1h-4v2h3v1h-3v2h4v1h-5z M18 7V1h1V0h3v1h1v6h-1V4h-3v3z M19 1v2h3V1z"/>
+        <path class="boot-cursor" d="M24 6h5v1h-5z"/>
+      </svg>
+      <span class="boot-percent">0%</span>
+    </div>
+    <div class="boot-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="boot-label">
+      <div class="boot-cells"><div class="boot-fill"></div></div>
+    </div>
+    <div id="boot-label" class="boot-caption" role="status"></div>
+    <div class="boot-actions"><button type="button" hidden></button></div>
+  </div>
+</div>
+<script>
+(() => {
+  const html = document.documentElement;
+  const boot = document.getElementById('zoea-boot');
+  const label = boot.querySelector('#boot-label');
+  const bar = boot.querySelector('[role=progressbar]');
+  const fill = boot.querySelector('.boot-fill');
+  const percent = boot.querySelector('.boot-percent');
+  const action = boot.querySelector('button');
+  let english = false;
+  try { english = localStorage.getItem('zoea.language')==='en'; } catch {}
+  const text = (zh,en)=>english ? en : zh;
+  boot.lang = text('zh-CN','en');
+  label.textContent = text('正在载入界面','Loading interface');
+  html.dataset.boot = '';
+  boot.hidden = false;
+
+  // Keep the page shortcuts from entering a half-constructed route.
+  function blockInput(event) {
+    if (!event.metaKey && !event.ctrlKey && event.target!==action && event.key!=='Tab') {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }
+  window.addEventListener('keydown',blockInput,true);
+  let value = 0, failed = false, timer;
+  function progress(next) {
+    if (failed || next<=value) return;
+    value = next;
+    fill.style.width = percent.textContent = value+'%';
+    bar.setAttribute('aria-valuenow',value);
+  }
+  function retry() {
+    action.textContent = text('重新加载','Reload');
+    action.onclick = ()=>location.reload();
+    action.hidden = false;
+  }
+  function fail() {
+    failed = true;
+    clearTimeout(timer);
+    label.textContent = text('界面加载失败，请重试','Could not load interface');
+    retry();
+  }
+  timer = setTimeout(retry,15000);
+
+  // Count completed requests, including scripts downloaded ahead of deferred execution.
+  const received = new Set();
+  const resources = 'link[rel=stylesheet],script[defer][src]';
+  function count() {
+    // A stylesheet can hold the HTML parser even as the deferred scripts arrive.
+    const styles = [...document.querySelectorAll('link[rel=stylesheet]')];
+    if (!styles.length) return;
+    const scripts = [...document.querySelectorAll('script[defer][src]')];
+    const fraction = group=>group.filter(el=>received.has(el.src || el.href)).length/(group.length || 1);
+    const css = document.readyState==='loading' ? 0 : fraction(styles);
+    progress(Math.round(50*fraction(scripts)+20*css));
+  }
+  function resource(event) {
+    const file = event.target;
+    if (!file.matches?.(resources)) return;
+    if (event.type==='error') return fail();
+    received.add(file.href || file.src);
+    count();
+  }
+  document.addEventListener('load',resource,true);
+  document.addEventListener('error',resource,true);
+  document.addEventListener('readystatechange',count,{once:true});
+  let observer;
+  if (window.PerformanceObserver?.supportedEntryTypes?.includes('resource')) {
+    observer = new PerformanceObserver(list=>{
+      for (const entry of list.getEntries()) received.add(entry.name);
+      count();
+    });
+    observer.observe({entryTypes:['resource']});
+  }
+
+  // Images used only by the canvas are registered by their owners.
+  const extra = [];
+  const frame = ()=>new Promise(resolve=>requestAnimationFrame(resolve));
+  window.zoeaBoot = {
+    include(image) { extra.push(image); },
+    fail,
+    async prepare() {
+      observer?.disconnect();
+      document.removeEventListener('load',resource,true);
+      document.removeEventListener('error',resource,true);
+      if (failed) return false;
+      progress(72);
+      clearTimeout(timer);
+      action.hidden = true;
+      label.textContent = text('正在载入图像','Loading images');
+      const images = [...document.images,...extra].filter(img=>img.getAttribute('src'));
+      const pending = images.map(img=>img.decode());
+      if (document.fonts) pending.push(document.fonts.ready);
+      let done = 0;
+      const ready = Promise.allSettled(pending.map(task=>task.finally(()=>{
+        progress(72+Math.floor(24*++done/pending.length));
+      })));
+      // Failed images can use their ordinary fallbacks. Slow connections can opt out.
+      let timeout;
+      const bypass = new Promise(resolve=>{
+        timer = setTimeout(()=>{
+          action.textContent = text('先进入','Continue');
+          action.onclick = resolve;
+          action.hidden = false;
+        },10000);
+        timeout = setTimeout(resolve,30000);
+      });
+      await Promise.race([ready,bypass]);
+      clearTimeout(timer);
+      clearTimeout(timeout);
+      action.hidden = true;
+      label.textContent = text('正在点亮屏幕','Starting display');
+      progress(97);
+      return true;
+    },
+    async reveal() {
+      await frame();
+      await frame();
+      if (failed) return;
+      progress(100);
+      label.textContent = text('就绪','Ready');
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduced) await frame();
+      else await new Promise(resolve=>setTimeout(resolve,115));
+      delete html.dataset.boot;
+      window.removeEventListener('keydown',blockInput,true);
+      if (!reduced) {
+        const fade = boot.animate([{opacity:1},{opacity:0}],{duration:180,fill:'forwards'});
+        await fade.finished.catch(()=>{});
+      }
+      boot.remove();
+      document.dispatchEvent(new Event('zoea-ready'));
+      delete window.zoeaBoot;
+    }
+  };
+})();
+</script>
   <script defer src="./assets/language.js?v=20261215-fc01-111"></script>
   <script defer src="./assets/motion.js?v=20261215-compat1"></script>
-  <script defer src="./assets/shell.js?v=20261215-resume-1"></script>
+  <script defer src="./assets/shell.js?v=20261215-boot1"></script>
   <script defer src="./assets/terrain.js?v=20261215-compat2"></script>
-  <script defer src="./assets/sound.js?v=20261215-photo-1"></script>
+  <script defer src="./assets/sound.js?v=20261215-boot1"></script>
   <script defer src="./assets/home.js?v=20261215-compat1"></script>
   <script defer src="./assets/private-curvature.js?v=art-view-1"></script>
   <script defer src="./assets/private-archive.js?v=20261215-resume-1"></script>
   <script defer src="./assets/private-image-view.js?v=20261213-works-6"></script>
   <script defer src="./assets/private-entry.js?v=20261213-works-6"></script>
   <script defer src="./assets/diskette.js?v=20261215-compat1"></script>
-  <script defer src="./assets/archive.js?v=20261215-compat1"></script>
+  <script defer src="./assets/archive.js?v=20261215-boot1"></script>
   <script defer src="./assets/keyboard.js?v=20261215-resume-1"></script>
-</head>
-<body>
+  <link rel="stylesheet" href="./assets/site.css?v=20261215-resume-1">
+  <link rel="stylesheet" href="./assets/home.css?v=art-polish-2">
+  <link rel="stylesheet" href="./assets/archive.css?v=20261215-fc01-3">
+  <link rel="stylesheet" href="./assets/private-archive.css?v=20261215-resume-1">
+  <link rel="stylesheet" href="./assets/private-entry.css?v=20261215-resume-1">
+  <link rel="stylesheet" href="./assets/popup.css?v=20261215-resume-1">
 <canvas id="crt-backplane" aria-hidden="true"></canvas>
 <canvas id="crt-streams" aria-hidden="true"></canvas>
 <div id="crt-screen">
@@ -264,14 +462,14 @@
                 <div class="preview-pair">
                   <figure>
                     <button type="button" class="preview-thumb" aria-haspopup="dialog" aria-controls="asset-viewer" aria-label="放大翻拍负片" data-i18n-label="openFilmBefore">
-                      <img src="./assets/film-negative-sample.jpg" width="828" height="552" loading="lazy" alt="楼宇阳台的翻拍负片，上下可见片夹" data-i18n-alt="filmBeforeAlt">
+                      <img src="./assets/film-negative-sample.jpg" width="828" height="552" fetchpriority="low" alt="楼宇阳台的翻拍负片，上下可见片夹" data-i18n-alt="filmBeforeAlt">
                       <span aria-hidden="true">⤢</span>
                     </button>
                     <figcaption data-file-text data-i18n="filmBefore">翻拍负片</figcaption>
                   </figure>
                   <figure>
                     <button type="button" class="preview-thumb" aria-haspopup="dialog" aria-controls="asset-viewer" aria-label="放大自动输出样张" data-i18n-label="openFilmAfter">
-                      <img src="./assets/film-positive-sample.jpg" width="828" height="534" loading="lazy" alt="同一画幅转正后的建筑，片夹边缘已裁去" data-i18n-alt="filmAfterAlt">
+                      <img src="./assets/film-positive-sample.jpg" width="828" height="534" fetchpriority="low" alt="同一画幅转正后的建筑，片夹边缘已裁去" data-i18n-alt="filmAfterAlt">
                       <span aria-hidden="true">⤢</span>
                     </button>
                     <figcaption data-file-text data-i18n="filmAfter">自动输出 · v2.2 样张</figcaption>
@@ -312,14 +510,14 @@
                 <div class="preview-pair">
                   <figure>
                     <button type="button" class="preview-thumb" aria-haspopup="dialog" aria-controls="asset-viewer" aria-labelledby="gwent-overview-caption asset-preview-hint">
-                      <img class="interface-sample" src="./assets/gwent-overview-sample.jpg" width="1014" height="520" loading="lazy" alt="演示收藏已收集 128 种牌，缺少的 84 种按地区统计" data-i18n-alt="gwentOverviewAlt">
+                      <img class="interface-sample" src="./assets/gwent-overview-sample.jpg" width="1014" height="520" fetchpriority="low" alt="演示收藏已收集 128 种牌，缺少的 84 种按地区统计" data-i18n-alt="gwentOverviewAlt">
                       <span aria-hidden="true">⤢</span>
                     </button>
                     <figcaption id="gwent-overview-caption" data-file-text data-i18n="gwentOverview">按地区查看缺牌</figcaption>
                   </figure>
                   <figure>
                     <button type="button" class="preview-thumb" aria-haspopup="dialog" aria-controls="asset-viewer" aria-labelledby="gwent-detail-caption asset-preview-hint">
-                      <img class="interface-sample" src="./assets/gwent-detail-sample.jpg" width="1014" height="520" loading="lazy" alt="选中《血与酒》和陶森特后，列表中显示该地区缺少的 10 种牌" data-i18n-alt="gwentDetailAlt">
+                      <img class="interface-sample" src="./assets/gwent-detail-sample.jpg" width="1014" height="520" fetchpriority="low" alt="选中《血与酒》和陶森特后，列表中显示该地区缺少的 10 种牌" data-i18n-alt="gwentDetailAlt">
                       <span aria-hidden="true">⤢</span>
                     </button>
                     <figcaption id="gwent-detail-caption" data-file-text data-i18n="gwentDetail">血与酒 · 陶森特筛选</figcaption>
@@ -359,14 +557,14 @@
                 <div class="preview-pair">
                   <figure>
                     <button type="button" class="preview-thumb" aria-haspopup="dialog" aria-controls="asset-viewer" aria-labelledby="downloader-input-caption asset-preview-hint">
-                      <img class="interface-sample" src="./assets/downloader-win-111.jpg" width="1408" height="900" loading="lazy" alt="Windows 浅色界面，链接输入框下方是保存位置、格式、浏览器 Cookie 和播放列表选项" data-i18n-alt="downloaderInputAlt">
+                      <img class="interface-sample" src="./assets/downloader-win-111.jpg" width="1408" height="900" fetchpriority="low" alt="Windows 浅色界面，链接输入框下方是保存位置、格式、浏览器 Cookie 和播放列表选项" data-i18n-alt="downloaderInputAlt">
                       <span aria-hidden="true">⤢</span>
                     </button>
                     <figcaption id="downloader-input-caption" data-file-text data-i18n="downloaderInput">Windows · 浅色模式</figcaption>
                   </figure>
                   <figure>
                     <button type="button" class="preview-thumb" aria-haspopup="dialog" aria-controls="asset-viewer" aria-labelledby="downloader-format-caption asset-preview-hint">
-                      <img class="interface-sample" src="./assets/downloader-mac-111.jpg" width="1340" height="980" loading="lazy" alt="Mac 深色界面，右上角可打开下载目录和切换语言，底部可以查看运行详情" data-i18n-alt="downloaderFormatAlt">
+                      <img class="interface-sample" src="./assets/downloader-mac-111.jpg" width="1340" height="980" fetchpriority="low" alt="Mac 深色界面，右上角可打开下载目录和切换语言，底部可以查看运行详情" data-i18n-alt="downloaderFormatAlt">
                       <span aria-hidden="true">⤢</span>
                     </button>
                     <figcaption id="downloader-format-caption" data-file-text data-i18n="downloaderFormat">macOS · 深色模式</figcaption>
@@ -408,14 +606,14 @@
                 <div class="preview-pair">
                   <figure>
                     <button type="button" class="preview-thumb" aria-haspopup="dialog" aria-controls="asset-viewer" aria-labelledby="shellex-list-caption asset-preview-hint">
-                      <img class="interface-sample" src="./assets/shellex-list-sample.jpg" width="1280" height="800" loading="lazy" alt="示例扩展按第三方和 Microsoft 分组，列表显示每个扩展的名称、类型和启停状态" data-i18n-alt="shellexListAlt">
+                      <img class="interface-sample" src="./assets/shellex-list-sample.jpg" width="1280" height="800" fetchpriority="low" alt="示例扩展按第三方和 Microsoft 分组，列表显示每个扩展的名称、类型和启停状态" data-i18n-alt="shellexListAlt">
                       <span aria-hidden="true">⤢</span>
                     </button>
                     <figcaption id="shellex-list-caption" data-file-text data-i18n="shellexList">按来源查看扩展</figcaption>
                   </figure>
                   <figure>
                     <button type="button" class="preview-thumb" aria-haspopup="dialog" aria-controls="asset-viewer" aria-labelledby="shellex-detail-caption asset-preview-hint">
-                      <img class="interface-sample" src="./assets/shellex-inspector-sample.jpg" width="675" height="675" loading="lazy" alt="7-Zip 扩展的详情面板列出 CLSID、DLL 路径和关联文件类型" data-i18n-alt="shellexDetailAlt">
+                      <img class="interface-sample" src="./assets/shellex-inspector-sample.jpg" width="675" height="675" fetchpriority="low" alt="7-Zip 扩展的详情面板列出 CLSID、DLL 路径和关联文件类型" data-i18n-alt="shellexDetailAlt">
                       <span aria-hidden="true">⤢</span>
                     </button>
                     <figcaption id="shellex-detail-caption" data-file-text data-i18n="shellexDetail">查看扩展详情</figcaption>

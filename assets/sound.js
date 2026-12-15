@@ -133,6 +133,7 @@
   };
   icon.addEventListener('load',refreshIcon);
   icon.src = './assets/sound-icon.svg';
+  window.zoeaBoot?.include(icon);
 
   function openCue(tile) {
     if (tile?.matches('.game-cartridge')) return 'open_cart';

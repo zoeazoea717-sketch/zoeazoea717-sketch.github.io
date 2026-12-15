@@ -460,9 +460,19 @@
     }
     switchView(projectRoutes.has(path) || isDetail(path) || path==='about' ? path : 'home');
   }
-  window.addEventListener('hashchange',syncView);
   document.addEventListener('zoea-language-change',()=>queueMicrotask(updateTitle));
   archive.addEventListener('dossier-layout',()=>{ if (isStudent(current)) updateTitle(); });
   // The archive registers its view listener in the same deferred script batch.
-  document.addEventListener('DOMContentLoaded',syncView,{once:true});
+  document.addEventListener('DOMContentLoaded',async ()=>{
+    const boot = window.zoeaBoot;
+    try {
+      if (boot && !await boot.prepare()) return;
+      window.addEventListener('hashchange',syncView);
+      syncView();
+      await boot?.reveal();
+    } catch (error) {
+      boot?.fail();
+      throw error;
+    }
+  },{once:true});
 })();

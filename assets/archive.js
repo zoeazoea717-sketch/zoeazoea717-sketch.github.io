@@ -156,6 +156,7 @@
     animation.update = update;
     animation.strip.onload = update;
     animation.strip.src = image.dataset.strip;
+    window.zoeaBoot?.include(animation.strip);
     document.addEventListener('visibilitychange',update);
     reduced.addEventListener('change',update);
     root.addEventListener('close',update,true);
@@ -1637,7 +1638,13 @@
       paintViewport();
       tileFor(previousWork)?.focus({preventScroll:true});
     }
-    if (privateRoute && !worksUnlocked) window.zoeaEntry?.show();
+    if (privateRoute && !worksUnlocked) {
+      const prompt = ()=>{
+        if (!root.hidden && !worksLock.hidden && !worksUnlocked) window.zoeaEntry?.show();
+      };
+      if (window.zoeaBoot) document.addEventListener('zoea-ready',prompt,{once:true});
+      else prompt();
+    }
     const changed = previous!==current || previousCategory!==selected || previousFile!==openFile || previousWork!==workPath;
     if (changed && root.crtEntryTime?.(performance.now()) < 0) refreshPanel();
   });
