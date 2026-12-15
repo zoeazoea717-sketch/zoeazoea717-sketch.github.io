@@ -15,11 +15,9 @@
   const tileLabel = tile=>tile.querySelector('.file-name,.dossier-card-name,[data-i18n="resume"]').textContent.trim();
   window.zoeaRoutes = {isStudent,isDetail,isPrivateDetail,tileFor,tileLabel};
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const ctx = background.getContext('2d');
+  const {noise,phosphor,dots,project,paintField} = window.zoeaGlass;
   const flowCtx = streamLayer.getContext('2d');
-  const phosphor = document.createElement('canvas');
-  const phosphorCtx = phosphor.getContext('2d');
-  const dots = [], streams = [];
+  const streams = [];
   // Excite the existing phosphor lattice near the cursor, without another
   // full-screen buffer or a per-cell search during pointer movement.
   const glint = document.createElement('canvas');
@@ -55,27 +53,15 @@
     return poweringOff ? 1-progress**1.7 : 1-(1-progress)**2.6;
   };
   home.crtPower = archive.crtPower = screenPower;
-  const noise = (x,y) => {
-    const value = Math.sin(x*127.1+y*311.7)*43758.5453;
-    return value-Math.floor(value);
-  };
-
-  function project(x,y) {
-    const nx = 2*x/width-1, ny = 2*y/height-1;
-    return [
-      x-(.044*ny*ny+.022*nx*nx-.04)*nx*width/2*bend,
-      y-(.061*nx*nx+.018*ny*ny-.04)*ny*height/2*bend
-    ];
-  }
-
   function resize() {
     width = background.clientWidth;
     height = background.clientHeight;
     bend = geometry.bend;
     scale = pixelScale();
     if (!width || !height) return;
-    streamLayer.width = background.width = Math.round(width*scale);
-    streamLayer.height = background.height = Math.round(height*scale);
+    paintField(width,height,scale,bend);
+    streamLayer.width = background.width;
+    streamLayer.height = background.height;
     lastPaint = -Infinity;
     const radius = Math.round(Math.min(174,width*.14)*scale);
     glint.width=glint.height=2*radius;
@@ -85,45 +71,7 @@
     falloff.addColorStop(1,'#ffffff00');
     const cellPitch = width < 420 ? 4.2 : 5.5;
     const rowPitch = cellPitch*1.15;
-    dots.length = 0;
     streams.length = 0;
-
-    // Both the resting field and the breathing points use this same little emitter.
-    const size = Math.ceil(3*scale);
-    phosphor.width = phosphor.height = size;
-    const core = phosphorCtx.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2);
-    core.addColorStop(0,'#ffe4ac');
-    core.addColorStop(.33,'#ffb460ef');
-    core.addColorStop(.48,'#ff99495c');
-    core.addColorStop(1,'#ff792300');
-    phosphorCtx.fillStyle = core;
-    phosphorCtx.fillRect(0,0,size,size);
-
-    // The rear canvas is the cache. Only the transparent front layer changes.
-    // Keep the lattice aligned while letting darker gaps and small clusters show
-    // through. Isolated double strikes echo the original period / colon texture.
-    for (let y=rowPitch/2;y<height;y+=rowPitch) {
-      const lowerGlow = Math.exp(-((y/height-.78)**2)/.14);
-      for (let x=cellPitch/2;x<width;x+=cellPitch) {
-        const seed = noise(x,y);
-        const patch = Math.sin(x*.031+y*.014)*Math.cos(y*.047-x*.008);
-        const strength = seed+.125*patch+.175*lowerGlow;
-        if (strength<.28) continue;
-        const [px,py] = project(x,y);
-        const left = Math.round(px*scale-size/2), top = Math.round(py*scale-size/2);
-        const bright = Math.min(1,Math.max(0,(strength-.41)*1.63));
-        ctx.globalAlpha = .035+.39*bright;
-        ctx.drawImage(phosphor,left,top);
-        if (strength>1.045) {
-          ctx.globalAlpha = .24;
-          ctx.drawImage(phosphor,left,top-Math.round(.39*rowPitch*scale));
-        }
-        if (seed>.93 && noise(x+11,y)>.36) {
-          dots.push({left,top,phase:seed*453,rate:.86+noise(x,y+9)*2.35});
-        }
-      }
-    }
-    ctx.globalAlpha = 1;
     for (const vertical of [true,false]) {
       const across = vertical ? cellPitch : rowPitch;
       const step = vertical ? 10 : 14;
@@ -374,7 +322,7 @@
         effect.finished.then(()=>{
           if (ticket===revision) glass.classList.remove('crt-powering');
         },()=>{});
-        if (!close) {
+        if (!close && !window.zoeaBoot) {
           background.animate([{opacity:0},{opacity:.28,offset:.26},{opacity:1}],
             {duration:430*geometry.durationScale,easing:'ease-out'});
           streamLayer.animate([{opacity:0},{opacity:.28,offset:.26},{opacity:1}],

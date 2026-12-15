@@ -48,10 +48,7 @@
   const {isDetail,isPrivateDetail,tileFor,tileLabel} = window.zoeaRoutes;
   const limit = n => Math.max(0,Math.min(1,n));
   const soft = n => Math.exp(-n*n);
-  function grain(x,y) {
-    const value = Math.sin(x*127.1+y*311.7)*43758.5453;
-    return value-Math.floor(value);
-  }
+  const {noise:grain,drawPhosphorDots,tone} = window.zoeaGlass;
 
   const sourceLayer = document.createElement('canvas');
   const diffuseLayer = document.createElement('canvas');
@@ -274,15 +271,6 @@
     if (root.crtLive) root.crtLive.setHitAreaUpdater(projectAreas);
     else projectAreas(0,0,geometry.bend);
   }
-  const tone = Array.from({length:1024},(_,index)=>{
-    const light = index/1023;
-    return [
-      6+328*Math.pow(light,.79),
-      4+269*Math.pow(light,1.05),
-      3+209*Math.pow(light,1.51)
-    ];
-  });
-
   function drawSignal(width,height,scale,live=false) {
     for (const layer of live ? [sourceLayer] : [sourceLayer,diffuseLayer,haloLayer]) {
       if (layer.width !== width || layer.height !== height) {
@@ -771,18 +759,6 @@
       labelsCtx.globalAlpha = lit ? .99 : .84;
       labelsCtx.drawImage(control.matches('.archive-portals a') ? window.crtIconMask(img) : img,x-w/2,y-h/2,w,h);
       control.classList.add('crt-icon-ready');
-    }
-  }
-
-  function drawPhosphorDots(target,pixels,width,height,pitch,x,y) {
-    for (let row=0;row<height;row+=pitch) {
-      for (let col=0;col<width;col+=pitch) {
-        const alpha = pixels[(Math.floor(row)*width+Math.floor(col))*4+3]/255;
-        if (alpha<.25) continue;
-        const strength = alpha*(.63+.27*grain(col,row));
-        target.fillStyle = 'rgba(255,255,255,'+strength+')';
-        target.fillRect(x+col,y+row,pitch*.85,pitch*.78);
-      }
     }
   }
 

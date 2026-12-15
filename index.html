@@ -8,25 +8,37 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23170d07'/%3E%3Cpath fill='%23ffbe79' d='M2 3h9v2H2zm7 2h2v2H9zM7 7h2v2H7zM5 9h2v2H5zM3 11h7v2H3zm8 0h4v2h-4z'/%3E%3C/svg%3E">
   <!-- Keep the first screen self-contained so it can paint before external CSS. -->
   <style>
+    html {
+      color-scheme: dark;
+      background:
+        radial-gradient(ellipse 65% 26% at 28% 1%, #d98c4811, transparent 92%),
+        radial-gradient(ellipse 66% 57% at 25% 28%, #291409, transparent 72%),
+        radial-gradient(ellipse 88% 82% at 50% 49%, #180c06, #0e0704 72%, #070302);
+      background-color: #0d0704;
+      background-attachment: fixed;
+      --terminal-font: 'Lucida Console','Courier New','Microsoft YaHei UI',monospace;
+    }
+    #crt-backplane, #crt-streams {
+      position:fixed; top:0; left:50%; transform:translateX(-50%);
+      width:100vw; height:100%; pointer-events:none;
+    }
     html[data-boot] #crt-screen { visibility:hidden; }
-    html[data-boot] { background:#100804; overscroll-behavior:none; }
+    html[data-boot] { overscroll-behavior:none; }
     html[data-boot] body { margin:0; }
     #zoea-boot {
       position:fixed; inset:0; z-index:2147483647; display:grid; place-items:center;
-      margin:0; color:#ffbf79; font:14px/1.4 'Lucida Console','Courier New',monospace;
-      background:radial-gradient(ellipse at 44% 40%,#291407 0%,#160b05 54%,#090402 98%);
+      margin:0; color:#ffbf79; font:14px/1.4 var(--terminal-font);
+      background:radial-gradient(ellipse 285px 105px at center,#120804ac,transparent);
       isolation:isolate; text-shadow:0 0 4px #ff9e46a8,0 0 14px #ff892d66;
       touch-action:none; user-select:none;
     }
     #zoea-boot[hidden], #zoea-boot [hidden] { display:none; }
-    #zoea-boot::after { content:""; position:absolute; inset:0; pointer-events:none; }
-    #zoea-boot .boot-field { position:absolute; width:100%; height:100%; inset:0; z-index:-1; }
-    #zoea-boot .boot-face { position:absolute; width:calc(100% + 40px); height:132px; left:-20px; top:-20px; pointer-events:none; }
+    #zoea-boot canvas { position:absolute; width:calc(100% + 40px); height:132px; left:-20px; top:-20px; pointer-events:none; }
+    #zoea-boot .boot-sweep { display:none; }
     #zoea-boot[data-glass] :is(.boot-line,.boot-track,.boot-caption) { opacity:0; }
-    #zoea-boot::after { background:repeating-linear-gradient(#13050026 0 1px,transparent 1px 3px); }
     #zoea-boot .boot-console { width:min(76vw,376px); position:relative; }
     #zoea-boot .boot-line { display:flex; align-items:flex-end; justify-content:space-between; }
-    #zoea-boot svg { display:block; width:116px; height:28px; fill:#ffd198; filter:drop-shadow(0 0 4px #ffa74691); }
+    #zoea-boot .boot-word { font:700 34px/28px var(--terminal-font); letter-spacing:.12em; color:#ffe4b7; }
     #zoea-boot .boot-percent { font-weight:bold; font-size:20px; line-height:1; color:#ffdbab; }
     #zoea-boot .boot-track {
       margin:15px 0 10px; border:1px solid #bd743a; padding:3px; background:#100805;
@@ -37,12 +49,20 @@
       height:12px; width:0; background:linear-gradient(to right,#d88740,#ffba69 85%,#ffe6be);
       box-shadow:0 0 11px #ffaf64; transition:width 100ms linear;
     }
-    #zoea-boot .boot-caption { font-size:13px; letter-spacing:.06em; color:#eaa969; }
+    #zoea-boot .boot-caption { font-size:15px; letter-spacing:.05em; color:#eaa969; }
     #zoea-boot .boot-caption::before { content:"> "; }
     #zoea-boot .boot-actions { position:absolute; top:calc(100% + 14px); }
-    #zoea-boot button { cursor:pointer; padding:6px 10px; border:1px solid #b57339; font:inherit; background:#1d0f08; color:inherit; }
+    #zoea-boot button { cursor:pointer; padding:6px 10px; border:1px solid #b57339; font:inherit; background:var(--crt-bar,#1d0f08); color:#ffdbac; text-shadow:inherit; box-shadow:0 0 9px #ff913331; }
     #zoea-boot button:is(:hover,:focus-visible) { color:#ffdfb6; outline:1px solid currentColor; }
     @media (prefers-reduced-motion:no-preference) {
+      #zoea-boot .boot-console { transition:transform .16s ease-out; }
+      #zoea-boot .boot-sweep {
+        display:block; opacity:.68; mix-blend-mode:screen;
+        mask-image:linear-gradient(90deg,transparent 37%,#0006 46%,#000 49%,transparent 53%);
+        mask-size:200% 100%; mask-repeat:no-repeat;
+        animation:boot-sweep 4.2s linear infinite;
+      }
+      @keyframes boot-sweep { from { mask-position:120% 0; } to { mask-position:-20% 0; } }
       #zoea-boot .boot-cursor { animation:boot-blink 1.1s steps(2,end) infinite; }
       @keyframes boot-blink { 50% { opacity:.24; } }
     }
@@ -50,15 +70,13 @@
   </style>
 </head>
 <body>
+<canvas id="crt-backplane" aria-hidden="true"></canvas>
 <div id="zoea-boot" hidden>
-  <canvas class="boot-field" aria-hidden="true"></canvas>
   <div class="boot-console">
     <canvas class="boot-face" aria-hidden="true"></canvas>
+    <canvas class="boot-sweep" aria-hidden="true"></canvas>
     <div class="boot-line" aria-hidden="true">
-      <svg viewBox="0 0 29 7" shape-rendering="crispEdges">
-        <path fill-rule="evenodd" d="M0 0h5v2H4v1H3v1H2v1H1v1h4v1H0V5h1V4h1V3h1V2h1V1H0z M7 0h3v1h1v5h-1v1H7V6H6V1h1z M7 1v5h3V1z M12 0h5v1h-4v2h3v1h-3v2h4v1h-5z M18 7V1h1V0h3v1h1v6h-1V4h-3v3z M19 1v2h3V1z"/>
-        <path class="boot-cursor" d="M24 6h5v1h-5z"/>
-      </svg>
+      <span class="boot-word">ZOEA<span class="boot-cursor">_</span></span>
       <span class="boot-percent">0%</span>
     </div>
     <div class="boot-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="boot-label">
@@ -69,6 +87,101 @@
   </div>
 </div>
 <script>
+// Available before external CSS and reused by shell.js and archive.js after startup.
+window.zoeaGlass = (() => {
+  const background = document.getElementById('crt-backplane');
+  const ctx = background.getContext('2d');
+  const phosphor = document.createElement('canvas');
+  const phosphorCtx = phosphor.getContext('2d');
+  const dots = [];
+  let width, height, scale, bend;
+  const noise = (x,y) => {
+    const value = Math.sin(x*127.1+y*311.7)*43758.5453;
+    return value-Math.floor(value);
+  };
+
+  function project(x,y) {
+    const nx = 2*x/width-1, ny = 2*y/height-1;
+    return [
+      x-(.044*ny*ny+.022*nx*nx-.04)*nx*width/2*bend,
+      y-(.061*nx*nx+.018*ny*ny-.04)*ny*height/2*bend
+    ];
+  }
+
+  function paintField(w,h,dpr,curve) {
+    if (!ctx || !w || !h || (width===w && height===h && scale===dpr && bend===curve)) return;
+    width=w;
+    height=h;
+    scale=dpr;
+    bend=curve;
+    background.width=Math.round(width*scale);
+    background.height=Math.round(height*scale);
+    const cellPitch = width < 420 ? 4.2 : 5.5;
+    const rowPitch = cellPitch*1.15;
+    dots.length = 0;
+
+    // Both the resting field and the breathing points use this same little emitter.
+    const size = Math.ceil(3*scale);
+    phosphor.width = phosphor.height = size;
+    const core = phosphorCtx.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2);
+    core.addColorStop(0,'#ffe4ac');
+    core.addColorStop(.33,'#ffb460ef');
+    core.addColorStop(.48,'#ff99495c');
+    core.addColorStop(1,'#ff792300');
+    phosphorCtx.fillStyle = core;
+    phosphorCtx.fillRect(0,0,size,size);
+
+    // The rear canvas is the cache. Only the transparent front layer changes.
+    // Keep the lattice aligned while letting darker gaps and small clusters show
+    // through. Isolated double strikes echo the original period / colon texture.
+    for (let y=rowPitch/2;y<height;y+=rowPitch) {
+      const lowerGlow = Math.exp(-((y/height-.78)**2)/.14);
+      for (let x=cellPitch/2;x<width;x+=cellPitch) {
+        const seed = noise(x,y);
+        const patch = Math.sin(x*.031+y*.014)*Math.cos(y*.047-x*.008);
+        const strength = seed+.125*patch+.175*lowerGlow;
+        if (strength<.28) continue;
+        const [px,py] = project(x,y);
+        const left = Math.round(px*scale-size/2), top = Math.round(py*scale-size/2);
+        const bright = Math.min(1,Math.max(0,(strength-.41)*1.63));
+        ctx.globalAlpha = .035+.39*bright;
+        ctx.drawImage(phosphor,left,top);
+        if (strength>1.045) {
+          ctx.globalAlpha = .24;
+          ctx.drawImage(phosphor,left,top-Math.round(.39*rowPitch*scale));
+        }
+        if (seed>.93 && noise(x+11,y)>.36) {
+          dots.push({left,top,phase:seed*453,rate:.86+noise(x,y+9)*2.35});
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawPhosphorDots(target,pixels,width,height,pitch,x,y) {
+    for (let row=0;row<height;row+=pitch) {
+      for (let col=0;col<width;col+=pitch) {
+        const alpha = pixels[(Math.floor(row)*width+Math.floor(col))*4+3]/255;
+        if (alpha<.25) continue;
+        const strength = alpha*(.63+.27*noise(col,row));
+        target.fillStyle = 'rgba(255,255,255,'+strength+')';
+        target.fillRect(x+col,y+row,pitch*.85,pitch*.78);
+      }
+    }
+  }
+
+  const tone = Array.from({length:1024},(_,index)=>{
+    const light = index/1023;
+    return [
+      6+328*Math.pow(light,.79),
+      4+269*Math.pow(light,1.05),
+      3+209*Math.pow(light,1.51)
+    ];
+  });
+
+  return {noise,project,phosphor,dots,paintField,drawPhosphorDots,tone};
+})();
+
 (() => {
   const html = document.documentElement;
   const boot = document.getElementById('zoea-boot');
@@ -94,105 +207,158 @@
   }
   window.addEventListener('keydown',blockInput,true);
   let value = 0, failed = false, timer;
-  // Draw into a small, oversampled surface. The rest of the glass is static.
-  // Keep the accessible DOM readout as a fallback if Canvas is unavailable.
-  const field = boot.querySelector('.boot-field');
+  // The same glass, terminal type and sampled lettering as the archive. Only
+  // the small readout needs a software phosphor pass before motion.js arrives.
+  const {drawPhosphorDots,paintField,tone} = window.zoeaGlass;
+  const field = document.getElementById('crt-backplane');
   const face = boot.querySelector('.boot-face');
-  const pen = field.getContext('2d'), ink = face.getContext('2d');
-  const bendX = (x,y)=>.044*y*y+.022*x*x-.04;
-  const bendY = (x,y)=>.061*x*x+.018*y*y-.04;
+  const ink = face.getContext('2d');
+  const sweep = boot.querySelector('.boot-sweep');
+  const trail = sweep.getContext('2d');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let width = 0, height = 0, queued, blink;
+  const terminal = getComputedStyle(html).getPropertyValue('--terminal-font').trim();
+  const compact = matchMedia('(hover:none) and (pointer:coarse) and (max-width:600px), (hover:none) and (pointer:coarse) and (max-height:600px)');
+  const narrow = matchMedia('(max-width:640px) and (orientation:portrait)');
+  const surface = ()=>document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+  const source = surface(), sample = surface(), expanded = surface();
+  let queued, blink, output, pitch, bend;
+  const stamps = new Map();
+  const panel = boot.querySelector('.boot-console');
+  function tilt(event) {
+    if (reducedMotion.matches || compact.matches || event.pointerType!=='mouse') return;
+    const x = event.clientX/innerWidth-.5, y = event.clientY/innerHeight-.5;
+    panel.style.transform = 'perspective(960px) rotateX('+(-y*4)+'deg) rotateY('+(x*5)+'deg)';
+  }
+  boot.addEventListener('pointermove',tilt);
+  boot.addEventListener('pointerleave',()=>{ panel.style.transform=''; });
+
   function layout() {
-    if (!pen || !ink) return;
+    if (!ink || !source || !sample || !expanded) return;
     const w = field.clientWidth, h = field.clientHeight;
-    if (!w || !h || (field.width && w===width && h===height)) return;
-    width=w;
-    height=h;
-    const dpr = Math.min(devicePixelRatio || 1,2);
-    const bend = w<640 ? .55 : 1;
-    field.width = Math.round(w*dpr);
-    field.height = Math.round(h*dpr);
-    pen.scale(dpr,dpr);
-    const step = w<420 ? 4.2 : 5.5;
-    pen.fillStyle = '#ffaf62';
-    for (let top=step/2;top<h;top+=step*1.15) {
-      const y = 2*top/h-1;
-      for (let left=step/2;left<w;left+=step) {
-        const x = 2*left/w-1;
-        const seed = Math.sin(left*127.1+top*311.7)*43758.5453;
-        const light = seed-Math.floor(seed)+.14*Math.sin(left*.031+top*.014)*Math.cos(top*.047-left*.008);
-        if (light<.34) continue;
-        pen.globalAlpha = (.04+.28*(light-.34))*Math.min(1,.15+1.7*x*x+7*y*y);
-        pen.fillRect(left-bendX(x,y)*x*w*.5*bend,top-bendY(x,y)*y*h*.5*bend,1.3,1.3);
-      }
-    }
-    face.width = face.clientWidth*2;
-    face.height = face.clientHeight*2;
-    ink.scale(2,2);
+    if (!w || !h) return;
+    paintField(w,h,Math.min(devicePixelRatio || 1,2),compact.matches ? .28 : narrow.matches ? .55 : 1);
+    bend = w<640 ? .72 : 1;
+    pitch = Math.max(3,Math.min(5,h/190))*2;
+    face.width = sweep.width = source.canvas.width = expanded.canvas.width = face.clientWidth*2;
+    face.height = sweep.height = source.canvas.height = expanded.canvas.height = face.clientHeight*2;
+    output = ink.createImageData(face.width,face.height);
     paint();
   }
+
+  function lettering(str,size,tracking) {
+    if (stamps.has(str)) return stamps.get(str);
+    const stamp = surface();
+    const font = '700 '+size*2+'px '+terminal;
+    stamp.font = font;
+    const advance = stamp.measureText('M').width + tracking*2;
+    stamp.canvas.width = Math.ceil(str.length*advance+4);
+    stamp.canvas.height = size*3;
+    stamp.font = font;
+    stamp.textBaseline = 'middle';
+    stamp.fillStyle = '#fff';
+    [...str].forEach((ch,i)=>stamp.fillText(ch,2+i*advance,size*1.5));
+    const {width,height} = stamp.canvas;
+    const mask = stamp.getImageData(0,0,width,height).data;
+    stamp.clearRect(0,0,width,height);
+    drawPhosphorDots(stamp,mask,width,height,size>28 ? 2.8 : 2,0,0);
+    stamps.set(str,stamp.canvas);
+    return stamp.canvas;
+  }
+
+  // Two mip levels and a wide residual glow. Downsampling works in WebKit
+  // without relying on Canvas filter support or a second WebGL context.
+  function spread(divisor) {
+    const {width:w,height:h} = source.canvas;
+    sample.canvas.width = Math.ceil(w/divisor);
+    sample.canvas.height = Math.ceil(h/divisor);
+    sample.imageSmoothingQuality = 'high';
+    sample.drawImage(source.canvas,0,0,sample.canvas.width,sample.canvas.height);
+    expanded.globalCompositeOperation = 'copy';
+    expanded.drawImage(sample.canvas,0,0,w,h);
+    return expanded.getImageData(0,0,w,h).data;
+  }
+
+  // Map the complete signal onto the curved glass, including its glow.
+  function expose() {
+    const {width:w,height:h,data:out} = output;
+    const core = source.getImageData(0,0,w,h).data;
+    const near = spread(4), halo = spread(12), outer = spread(32);
+    const stride = 4*w;
+    out.fill(0);
+    for (let j=0,i=0;j<h;j++) {
+      const y = (j+.5)/h-.93;
+      for (let k=0;k<w;k++,i+=4) {
+        const x = (k+.5)*2/w-1;
+        const u = k+(.044*y*y+.022*x*x-.04)*x*w*.5*bend;
+        const v = j+(.061*x*x+.018*y*y-.04)*y*h*bend;
+        if (u<0 || u>=w-1 || v<0 || v>=h-1) continue;
+        const col = u|0, row = v|0, p = (row*w+col)*4+3;
+        const a = core[p], b = core[p+4], c = core[p+stride], d = core[p+stride+4];
+        if (!(a|b|c|d|near[p]|halo[p]|outer[p])) continue;
+        const dx = u-col, dy = v-row;
+        const sharp = ((a+(b-a)*dx)*(1-dy)+(c+(d-c)*dx)*dy)/255;
+        const emission = sharp*.93+near[p]*.07/255;
+        const phase = v/pitch-Math.round(v/pitch);
+        const t = phase/(.204+.19*Math.sqrt(emission));
+        const beam = .42+.58*Math.exp(-t*t);
+        const glow = (near[p]*.50+halo[p]*.40+outer[p]*.28)/255;
+        const light = emission*beam+glow;
+        const gain = light<=.76 ? light : .76+.24*Math.tanh((light-.76)/.38);
+        const rgb = tone[Math.round(1023*gain)];
+        const alpha = Math.min(255,rgb[0]-6);
+        if (alpha<1) continue;
+        out[i] = 255;
+        out[i+1] = (rgb[1]-4)*255/alpha;
+        out[i+2] = (rgb[2]-3)*255/alpha;
+        out[i+3] = alpha;
+      }
+    }
+    ink.putImageData(output,0,0);
+    trail?.putImageData(output,0,0);
+  }
+
   function paint() {
     queued = 0;
-    if (!ink || !width) return;
-    const w=face.width/2, h=face.height/2, bend=width<640 ? .72 : 1;
-    ink.clearRect(0,0,w,h);
-    // Same radial projection as the CRT backplane, with a local optical
-    // centre near the caption. The retry button keeps its native hit target.
-    function at(u,v) {
-      const x=2*u/w-1, y=v/h-.93;
-      return [u-bendX(x,y)*x*w*.5*bend,v-bendY(x,y)*y*h*bend];
+    if (!output) return;
+    const w = face.width, h = face.height;
+    source.clearRect(0,0,w,h);
+    const word = lettering('ZOEA',36,3);
+    const digits = lettering(value+'%',24,1);
+    source.globalAlpha = 1;
+    source.drawImage(word,39,68-word.height/2);
+    source.drawImage(digits,w-38-digits.width,74-digits.height/2);
+    source.fillStyle = '#fff';
+    if (reducedMotion.matches || Math.floor(performance.now()/600)%2===0) {
+      source.globalAlpha = .83;
+      source.fillRect(39+word.width,88,34,5);
     }
-    function box(x,y,a,b,fill,stroke) {
-      const n=Math.ceil(a/8);
-      ink.beginPath();
-      for (let i=0;i<=n;i++) ink.lineTo(...at(x+i*a/n,y));
-      for (let i=n;i>=0;i--) ink.lineTo(...at(x+i*a/n,y+b));
-      ink.closePath();
-      if (fill) { ink.fillStyle=fill; ink.fill(); }
-      if (stroke) { ink.strokeStyle=stroke; ink.stroke(); }
-    }
-    function terminal(str,x,y,size,color) {
-      ink.font='bold '+size+'px "Courier New",monospace';
-      ink.fillStyle=color;
-      for (const ch of str) {
-        const [px,py]=at(x,y);
-        const [nx,ny]=at(x+1,y);
-        const [vx,vy]=at(x,y+1);
-        ink.save();
-        ink.transform(nx-px,ny-py,vx-px,vy-py,px,py);
-        ink.fillText(ch,0,0);
-        ink.restore();
-        x+=ink.measureText(ch).width+.6;
-      }
-    }
-    ink.shadowColor='#ff943985';
-    ink.shadowBlur=9;
-    const glyphs=[[31,1,2,4,8,16,31],[14,17,17,17,17,17,14],[31,16,16,30,16,16,31],[14,17,17,31,17,17,17]];
-    for (const [i,rows] of glyphs.entries()) {
-      for (let j=0;j<7;j++) for (let k=0;k<5;k++) {
-        if (rows[j] & (16>>k)) box(20+i*24+k*4,20+j*4,4.08,4.08,'#ffd296');
-      }
-    }
-    if (reducedMotion.matches || Math.floor(performance.now()/600)%2===0) box(116,44,20,4,'#ffbe79');
-    terminal(value+'%',w-20-(String(value).length+1)*12.6,48,20,'#ffdfb5');
-    box(20,63,w-40,20,'#130904','#c47c41');
-    const span=w-48, step=span/32, end=span*value/100;
-    const beam=ink.createLinearGradient(24,0,24+Math.max(1,end),0);
-    beam.addColorStop(0,'#d98b4a');
-    beam.addColorStop(.83,'#ffbd72');
-    beam.addColorStop(1,'#ffedcb');
+    source.globalAlpha = .37;
+    source.strokeStyle = '#fff';
+    source.lineWidth = 2;
+    source.strokeRect(40,126,w-80,40);
+    const span=w-96, step=span/32, end=span*value/100;
     for (let i=0;i<32;i++) {
-      const left=i*step, cell=step-1.8;
-      ink.shadowBlur=0;
-      box(24+left,67,cell,12,'#49250f');
+      const left=i*step, cell=step-4;
+      source.globalAlpha=.065;
+      source.fillRect(48+left,134,cell,24);
       if (end>left) {
-        ink.shadowBlur=6;
-        box(24+left,67,Math.min(cell,end-left),12,beam);
+        const head = Math.exp(-(end-left)/38);
+        source.globalAlpha=.30+.14*left/end+.50*head;
+        source.fillRect(48+left,134,Math.min(cell,end-left),24);
       }
     }
-    ink.shadowBlur=7;
-    terminal('> '+label.textContent,20,106,13,'#f5b776');
+    // Keep fine strokes connected between phosphor cores, like archive captions.
+    source.font = '400 30px '+terminal;
+    source.letterSpacing = '1.3px';
+    source.globalAlpha = .72;
+    source.textBaseline = 'middle';
+    source.fillText('> '+label.textContent,40,207);
+    source.globalCompositeOperation='destination-out';
+    source.globalAlpha=.16;
+    for (let j=188;j<226;j+=2) source.fillRect(0,j,w,1);
+    source.globalCompositeOperation='source-over';
+    source.globalAlpha = 1;
+    expose();
     boot.dataset.glass='';
   }
   function refresh() {
@@ -334,7 +500,7 @@
 </script>
   <script defer src="./assets/language.js?v=20261215-fc01-111"></script>
   <script defer src="./assets/motion.js?v=20261215-compat1"></script>
-  <script defer src="./assets/shell.js?v=20261215-boot1"></script>
+  <script defer src="./assets/shell.js?v=20261216-light1"></script>
   <script defer src="./assets/terrain.js?v=20261215-compat2"></script>
   <script defer src="./assets/sound.js?v=20261215-boot1"></script>
   <script defer src="./assets/home.js?v=20261215-compat1"></script>
@@ -343,15 +509,14 @@
   <script defer src="./assets/private-image-view.js?v=20261213-works-6"></script>
   <script defer src="./assets/private-entry.js?v=20261213-works-6"></script>
   <script defer src="./assets/diskette.js?v=20261215-compat1"></script>
-  <script defer src="./assets/archive.js?v=20261215-boot1"></script>
+  <script defer src="./assets/archive.js?v=20261216-light1"></script>
   <script defer src="./assets/keyboard.js?v=20261215-resume-1"></script>
-  <link rel="stylesheet" href="./assets/site.css?v=20261215-resume-1">
+  <link rel="stylesheet" href="./assets/site.css?v=20261216-light1">
   <link rel="stylesheet" href="./assets/home.css?v=art-polish-2">
   <link rel="stylesheet" href="./assets/archive.css?v=20261215-fc01-3">
   <link rel="stylesheet" href="./assets/private-archive.css?v=20261215-resume-1">
   <link rel="stylesheet" href="./assets/private-entry.css?v=20261215-resume-1">
   <link rel="stylesheet" href="./assets/popup.css?v=20261215-resume-1">
-<canvas id="crt-backplane" aria-hidden="true"></canvas>
 <canvas id="crt-streams" aria-hidden="true"></canvas>
 <div id="crt-screen">
 <section id="zoea-monitor" aria-label="ZOEA 首页" data-i18n-label="home" data-crt>
