@@ -228,7 +228,8 @@
 
   // Count completed requests, including scripts downloaded ahead of deferred execution.
   const received = new Set();
-  const resources = 'link[rel=stylesheet],script[defer][src]';
+  const resources = 'link[rel=stylesheet][href^="./assets/"],script[defer][src^="./assets/"]';
+  const settled = new WeakSet();
   function count() {
     // A stylesheet can hold the HTML parser even as the deferred scripts arrive.
     const styles = [...document.querySelectorAll('link[rel=stylesheet]')];
@@ -241,6 +242,7 @@
   function resource(event) {
     const file = event.target;
     if (!file.matches?.(resources)) return;
+    settled.add(file);
     if (event.type==='error') return fail();
     received.add(file.href || file.src);
     count();
@@ -264,6 +266,13 @@
     include(image) { extra.push(image); },
     fail,
     async prepare() {
+      // CSS load/error can be delivered after DOMContentLoaded. A stylesheet
+      // object can exist even for a 503, so wait for each actual event.
+      const pendingFiles = [...document.querySelectorAll(resources)].filter(file=>!settled.has(file));
+      await Promise.all(pendingFiles.map(file=>new Promise(resolve=>{
+        file.addEventListener('load',resolve,{once:true});
+        file.addEventListener('error',resolve,{once:true});
+      })));
       observer?.disconnect();
       document.removeEventListener('load',resource,true);
       document.removeEventListener('error',resource,true);
