@@ -498,7 +498,7 @@ window.zoeaGlass = (() => {
   };
 })();
 </script>
-  <script defer src="./assets/language.js?v=20261215-fc01-111"></script>
+  <script defer src="./assets/language.js?v=20261217-downloader-120"></script>
   <script defer src="./assets/motion.js?v=20261215-compat1"></script>
   <script defer src="./assets/shell.js?v=20261216-light1"></script>
   <script defer src="./assets/terrain.js?v=20261215-compat2"></script>
@@ -652,8 +652,8 @@ window.zoeaGlass = (() => {
                 <span class="disk-face">
                   <canvas class="file-icon" data-icon="downloader" width="68" height="68" aria-hidden="true"></canvas>
                   <span class="disk-brief" id="downloader-brief">
-                    <span data-file-text data-i18n="downloaderSubject">视频链接</span>
-                    <span data-file-text data-i18n="downloaderTask">批量下载</span>
+                    <span data-file-text data-i18n="downloaderSubject">批量下载</span>
+                    <span data-file-text data-i18n="downloaderTask">视频 + MP3</span>
                   </span>
                 </span>
                 <span id="downloader-name" class="file-name" data-file-text data-i18n="videoDownloader">网页视频下载器</span>
@@ -832,7 +832,7 @@ window.zoeaGlass = (() => {
           <div class="file-body">
             <div class="file-summary">
               <dl>
-                <dt data-file-text data-i18n="fileVersion">版本</dt><dd data-file-text>v1.1.1</dd>
+                <dt data-file-text data-i18n="fileVersion">版本</dt><dd data-file-text>v1.2.0</dd>
                 <dt data-file-text data-i18n="fileRequires">运行环境</dt><dd data-file-text data-i18n="downloaderPlatforms">Windows 10/11 x64 · macOS 14+（Apple 芯片）</dd>
               </dl>
               <canvas class="file-icon file-art" data-icon="downloader" width="68" height="68" aria-hidden="true"></canvas>
@@ -841,37 +841,37 @@ window.zoeaGlass = (() => {
             <div class="file-description">
               <h3 data-file-text data-i18n="fileDescription">介绍</h3>
               <a class="file-source" data-file-text data-i18n="downloaderCredit" href="https://github.com/yt-dlp/yt-dlp" target="_blank" rel="noopener noreferrer">yt-dlp 项目 ↗</a>
-              <p data-file-text data-i18n="downloaderIntro">粘贴一条视频链接，或点「粘贴」一次导入多行链接。确认标题和时长后，选好保存位置，队列会按顺序下载。</p>
-              <p data-file-text data-i18n="downloaderMacIntro">Windows 和 Mac 版都换上了蓝色下载图标。保存位置、格式和播放列表开关集中在「下载选项」里，界面跟随系统切换浅色和深色。</p>
-              <section class="asset-example" aria-labelledby="downloader-example-title" data-viewer-key="downloaderViewer" data-viewer-title="网页视频下载器 · v1.1.1">
-                <h3 id="downloader-example-title" data-file-text data-i18n="downloaderExample">双平台界面 · v1.1.1</h3>
+              <p data-file-text data-i18n="downloaderIntro">粘贴一条视频链接，或点「粘贴」一次导入多条链接，每行一条。核对标题和时长，选好保存位置，就能按顺序下载。</p>
+              <p data-file-text data-i18n="downloaderAudio">想把视频和音频分开保存？选择「最佳画质」或「MP4」，勾选「附带 MP3」。每个视频都会在同一文件夹里多一份同名 MP3。只要音频时，直接选「MP3」。</p>
+              <section class="asset-example" aria-labelledby="downloader-example-title" data-viewer-key="downloaderViewer" data-viewer-title="网页视频下载器 · v1.2.0">
+                <h3 id="downloader-example-title" data-file-text data-i18n="downloaderExample">双平台界面 · v1.2.0</h3>
                 <div class="preview-pair">
                   <figure>
                     <button type="button" class="preview-thumb" aria-haspopup="dialog" aria-controls="asset-viewer" aria-labelledby="downloader-input-caption asset-preview-hint">
-                      <img class="interface-sample" src="./assets/downloader-win-111.jpg" width="1408" height="900" fetchpriority="low" alt="Windows 浅色界面，链接输入框下方是保存位置、格式、浏览器 Cookie 和播放列表选项" data-i18n-alt="downloaderInputAlt">
+                      <img class="interface-sample" src="./assets/downloader-win-120.jpg" width="1408" height="900" fetchpriority="low" alt="Windows 浅色界面，已选择最佳画质并勾选「附带 MP3」" data-i18n-alt="downloaderInputAlt">
                       <span aria-hidden="true">⤢</span>
                     </button>
-                    <figcaption id="downloader-input-caption" data-file-text data-i18n="downloaderInput">Windows · 浅色模式</figcaption>
+                    <figcaption id="downloader-input-caption" data-file-text data-i18n="downloaderInput">Windows · 最佳画质 + MP3</figcaption>
                   </figure>
                   <figure>
                     <button type="button" class="preview-thumb" aria-haspopup="dialog" aria-controls="asset-viewer" aria-labelledby="downloader-format-caption asset-preview-hint">
-                      <img class="interface-sample" src="./assets/downloader-mac-111.jpg" width="1340" height="980" fetchpriority="low" alt="Mac 深色界面，右上角可打开下载目录和切换语言，底部可以查看运行详情" data-i18n-alt="downloaderFormatAlt">
+                      <img class="interface-sample" src="./assets/downloader-mac-120.jpg" width="1340" height="980" fetchpriority="low" alt="Mac 深色界面，已选择 MP4 并勾选「附带 MP3」" data-i18n-alt="downloaderFormatAlt">
                       <span aria-hidden="true">⤢</span>
                     </button>
-                    <figcaption id="downloader-format-caption" data-file-text data-i18n="downloaderFormat">macOS · 深色模式</figcaption>
+                    <figcaption id="downloader-format-caption" data-file-text data-i18n="downloaderFormat">macOS · MP4 + MP3</figcaption>
                   </figure>
                 </div>
               </section>
-              <p data-file-text data-i18n="downloaderFormats">基于 yt-dlp，内置 FFmpeg。可保留最佳画质、保存为 MP4 视频，或单独提取 MP3 音频。</p>
+              <p data-file-text data-i18n="downloaderEngine">基于 yt-dlp，内置 FFmpeg，支持播放列表。附带的 MP3 从已下载的视频中提取，遇到同名 MP3 会自动跳过。</p>
               <p data-file-text data-i18n="downloaderInstall">Windows 用户运行 x64 安装包。Mac 用户打开 DMG，将应用拖入「应用程序」。</p>
-              <p data-file-text data-i18n="downloaderMacSigning">Mac 安装包尚未经过 Apple 公证，首次打开时可能出现系统提示。</p>
+              <p data-file-text data-i18n="downloaderMacSigning">Mac 版未经 Apple 公证，首次打开时可能出现系统提示。Windows 版已在 Wine 下测试。</p>
             </div>
           </div>
           <footer class="file-actions">
             <a class="file-action" href="#projects/tools" data-file-text data-i18n="backToTools">返回工具</a>
             <div class="file-download-group">
-              <a class="file-action file-download" href="https://github.com/zoeazoea717-sketch/zoeazoea717-sketch.github.io/releases/download/web-video-downloader-v1.1.1/web-video-downloader-1.1.1-macos-arm64.dmg" target="_blank" rel="noopener noreferrer" data-file-text data-i18n="downloaderMacDownload">下载 Mac 版</a>
-              <a class="file-action file-download" href="https://github.com/zoeazoea717-sketch/zoeazoea717-sketch.github.io/releases/download/web-video-downloader-v1.1.1/web-video-downloader-1.1.1-x64.exe" target="_blank" rel="noopener noreferrer" data-file-text data-i18n="downloaderWindowsDownload">下载 Windows 版</a>
+              <a class="file-action file-download" href="https://github.com/zoeazoea717-sketch/zoeazoea717-sketch.github.io/releases/download/web-video-downloader-v1.2.0/web-video-downloader-1.2.0-macos-arm64.dmg" target="_blank" rel="noopener noreferrer" data-file-text data-i18n="downloaderMacDownload">下载 Mac 版</a>
+              <a class="file-action file-download" href="https://github.com/zoeazoea717-sketch/zoeazoea717-sketch.github.io/releases/download/web-video-downloader-v1.2.0/web-video-downloader-1.2.0-x64.exe" target="_blank" rel="noopener noreferrer" data-file-text data-i18n="downloaderWindowsDownload">下载 Windows 版</a>
               <a class="file-action file-download" href="https://pan.baidu.com/s/1_5IiR1uzRosNyImlsJmriQ?pwd=vr45" target="_blank" rel="noopener noreferrer" data-file-text data-i18n="downloaderWindowsBaidu">Windows 旧版网盘</a>
             </div>
           </footer>
