@@ -498,7 +498,7 @@ window.zoeaGlass = (() => {
   };
 })();
 </script>
-  <script defer src="./assets/language.js?v=20261217-downloader-120"></script>
+  <script defer src="./assets/language.js?v=20261218-downloader-121"></script>
   <script defer src="./assets/motion.js?v=20261215-compat1"></script>
   <script defer src="./assets/shell.js?v=20261216-light1"></script>
   <script defer src="./assets/terrain.js?v=20261215-compat2"></script>
@@ -832,7 +832,7 @@ window.zoeaGlass = (() => {
           <div class="file-body">
             <div class="file-summary">
               <dl>
-                <dt data-file-text data-i18n="fileVersion">版本</dt><dd data-file-text>v1.2.0</dd>
+                <dt data-file-text data-i18n="fileVersion">版本</dt><dd data-file-text>v1.2.1</dd>
                 <dt data-file-text data-i18n="fileRequires">运行环境</dt><dd data-file-text data-i18n="downloaderPlatforms">Windows 10/11 x64 · macOS 14+（Apple 芯片）</dd>
               </dl>
               <canvas class="file-icon file-art" data-icon="downloader" width="68" height="68" aria-hidden="true"></canvas>
@@ -841,10 +841,10 @@ window.zoeaGlass = (() => {
             <div class="file-description">
               <h3 data-file-text data-i18n="fileDescription">介绍</h3>
               <a class="file-source" data-file-text data-i18n="downloaderCredit" href="https://github.com/yt-dlp/yt-dlp" target="_blank" rel="noopener noreferrer">yt-dlp 项目 ↗</a>
-              <p data-file-text data-i18n="downloaderIntro">粘贴一条视频链接，或点「粘贴」一次导入多条链接，每行一条。核对标题和时长，选好保存位置，就能按顺序下载。</p>
-              <p data-file-text data-i18n="downloaderAudio">想把视频和音频分开保存？选择「最佳画质」或「MP4」，勾选「附带 MP3」。每个视频都会在同一文件夹里多一份同名 MP3。只要音频时，直接选「MP3」。</p>
-              <section class="asset-example" aria-labelledby="downloader-example-title" data-viewer-key="downloaderViewer" data-viewer-title="网页视频下载器 · v1.2.0">
-                <h3 id="downloader-example-title" data-file-text data-i18n="downloaderExample">双平台界面 · v1.2.0</h3>
+              <p data-file-text data-i18n="downloaderIntro">每行粘贴一条链接，核对标题和时长后选择保存位置。支持批量下载和播放列表。</p>
+              <p data-file-text data-i18n="downloaderAudio">选择「最佳画质」或「MP4」，勾选「附带 MP3」，即可在视频旁另存同名音频。已有的 MP3 会跳过。只需要音频时，直接选「MP3」。</p>
+              <section class="asset-example" aria-labelledby="downloader-example-title" data-viewer-key="downloaderViewer" data-viewer-title="网页视频下载器 · 下载选项">
+                <h3 id="downloader-example-title" data-file-text data-i18n="downloaderExample">双平台下载选项</h3>
                 <div class="preview-pair">
                   <figure>
                     <button type="button" class="preview-thumb" aria-haspopup="dialog" aria-controls="asset-viewer" aria-labelledby="downloader-input-caption asset-preview-hint">
@@ -862,7 +862,8 @@ window.zoeaGlass = (() => {
                   </figure>
                 </div>
               </section>
-              <p data-file-text data-i18n="downloaderEngine">基于 yt-dlp，内置 FFmpeg，支持播放列表。附带的 MP3 从已下载的视频中提取，遇到同名 MP3 会自动跳过。</p>
+              <p data-file-text data-i18n="downloaderEngine">基于 yt-dlp 2026.12.12，内置 FFmpeg。1.2.1 新增 Cookie 读取失败提示。公开链接可不带 Cookie 重试一次，不影响后续任务。</p>
+              <p data-file-text data-i18n="downloaderAccess">若无法读取 Edge Cookie，请完全退出 Edge 后重试，或改用 Firefox。遇到 YouTube 人机验证，请先在浏览器中登录并完成验证，再在「浏览器 Cookie」中选择该浏览器。</p>
               <p data-file-text data-i18n="downloaderInstall">Windows 用户运行 x64 安装包。Mac 用户打开 DMG，将应用拖入「应用程序」。</p>
               <p data-file-text data-i18n="downloaderMacSigning">Mac 版未经 Apple 公证，首次打开时可能出现系统提示。Windows 版已在 Wine 下测试。</p>
             </div>
@@ -870,8 +871,8 @@ window.zoeaGlass = (() => {
           <footer class="file-actions">
             <a class="file-action" href="#projects/tools" data-file-text data-i18n="backToTools">返回工具</a>
             <div class="file-download-group">
-              <a class="file-action file-download" href="https://github.com/zoeazoea717-sketch/zoeazoea717-sketch.github.io/releases/download/web-video-downloader-v1.2.0/web-video-downloader-1.2.0-macos-arm64.dmg" target="_blank" rel="noopener noreferrer" data-file-text data-i18n="downloaderMacDownload">下载 Mac 版</a>
-              <a class="file-action file-download" href="https://github.com/zoeazoea717-sketch/zoeazoea717-sketch.github.io/releases/download/web-video-downloader-v1.2.0/web-video-downloader-1.2.0-x64.exe" target="_blank" rel="noopener noreferrer" data-file-text data-i18n="downloaderWindowsDownload">下载 Windows 版</a>
+              <a class="file-action file-download" href="https://github.com/zoeazoea717-sketch/zoeazoea717-sketch.github.io/releases/download/web-video-downloader-v1.2.1/web-video-downloader-1.2.1-macos-arm64.dmg" target="_blank" rel="noopener noreferrer" data-file-text data-i18n="downloaderMacDownload">下载 Mac 版</a>
+              <a class="file-action file-download" href="https://github.com/zoeazoea717-sketch/zoeazoea717-sketch.github.io/releases/download/web-video-downloader-v1.2.1/web-video-downloader-1.2.1-x64.exe" target="_blank" rel="noopener noreferrer" data-file-text data-i18n="downloaderWindowsDownload">下载 Windows 版</a>
               <a class="file-action file-download" href="https://pan.baidu.com/s/1_5IiR1uzRosNyImlsJmriQ?pwd=vr45" target="_blank" rel="noopener noreferrer" data-file-text data-i18n="downloaderWindowsBaidu">Windows 旧版网盘</a>
             </div>
           </footer>
