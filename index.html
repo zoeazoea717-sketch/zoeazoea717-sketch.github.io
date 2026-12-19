@@ -498,7 +498,7 @@ window.zoeaGlass = (() => {
   };
 })();
 </script>
-  <script defer src="./assets/language.js?v=20261218-downloader-122"></script>
+  <script defer src="./assets/language.js?v=20261219-youtube-vpn"></script>
   <script defer src="./assets/motion.js?v=20261215-compat1"></script>
   <script defer src="./assets/shell.js?v=20261216-light1"></script>
   <script defer src="./assets/terrain.js?v=20261215-compat2"></script>
@@ -834,6 +834,7 @@ window.zoeaGlass = (() => {
               <dl>
                 <dt data-file-text data-i18n="fileVersion">版本</dt><dd data-file-text>v1.2.2</dd>
                 <dt data-file-text data-i18n="fileRequires">运行环境</dt><dd data-file-text data-i18n="downloaderPlatforms">Windows 10/11 x64 · macOS 14+（Apple 芯片）</dd>
+                <dt data-file-text data-i18n="downloaderLimitLabel">下载限制</dt><dd data-file-text data-i18n="downloaderLimit">在 Windows 上通过 VPN 访问 YouTube 时，如果 YouTube 要求验证，而下载器无法读取浏览器的登录状态，就无法下载该视频。</dd>
               </dl>
               <canvas class="file-icon file-art" data-icon="downloader" width="68" height="68" aria-hidden="true"></canvas>
             </div>
@@ -841,7 +842,7 @@ window.zoeaGlass = (() => {
             <div class="file-description">
               <h3 data-file-text data-i18n="fileDescription">介绍</h3>
               <a class="file-source" data-file-text data-i18n="downloaderCredit" href="https://github.com/yt-dlp/yt-dlp" target="_blank" rel="noopener noreferrer">yt-dlp 项目 ↗</a>
-              <p data-file-text data-i18n="downloaderIntro">每行粘贴一条链接，支持批量下载和播放列表。YouTube 单条视频和 Shorts 可先预览公开标题，无需读取浏览器 Cookie。预览不可用时，仍可尝试下载。</p>
+              <p data-file-text data-i18n="downloaderIntro">每行粘贴一条链接，支持批量下载和播放列表。YouTube 单条视频和 Shorts 可在不读取浏览器 Cookie 的情况下预览公开标题。</p>
               <p data-file-text data-i18n="downloaderAudio">选择「最佳画质」或「MP4」，勾选「附带 MP3」，即可在视频旁另存同名音频。已有的 MP3 会跳过。只需要音频时，直接选「MP3」。</p>
               <section class="asset-example" aria-labelledby="downloader-example-title" data-viewer-key="downloaderViewer" data-viewer-title="网页视频下载器 · 下载选项">
                 <h3 id="downloader-example-title" data-file-text data-i18n="downloaderExample">双平台下载选项</h3>
@@ -862,9 +863,16 @@ window.zoeaGlass = (() => {
                   </figure>
                 </div>
               </section>
-              <p data-file-text data-i18n="downloaderEngine">基于 yt-dlp 2026.12.12，内置 FFmpeg。需要登录时，在「浏览器 Cookie」中选择已登录的浏览器。若读取失败，公开链接可单独重试一次，不使用 Cookie。</p>
-              <p data-file-text data-i18n="downloaderAccess">Windows 版修复了粘贴或清空链接时选项重影的问题。「检查浏览器」可查看浏览器是否仍在后台运行。</p>
-              <p data-file-text data-i18n="downloaderInstall">Mac 版选择浏览器后，点「授权…」检查访问权限。若升级后 Edge 开关反复关闭，请在「文件与文件夹」里打开下载器详情，仅移除旧的 Edge 授权项，再回到下载器重新检查并按系统提示授权。</p>
+              <h3 data-file-text data-i18n="downloaderVpnHeading">Windows 通过 VPN 下载 YouTube 视频</h3>
+              <p data-file-text data-i18n="downloaderVpn">即使你已在 Edge 中登录 YouTube，能正常播放视频，下载器也能显示标题，YouTube 仍可能要求验证下载请求。浏览器里不一定会弹出验证窗口。</p>
+              <p data-file-text data-i18n="downloaderPublic">1. 确认下载器也能通过 VPN 访问 YouTube。仅在浏览器中开启代理时，下载器可能连不上。下载公开视频时，先将「浏览器 Cookie」设为「不使用」，然后点「开始下载」。</p>
+              <p data-file-text data-i18n="downloaderEdge">2. 如果 YouTube 要求验证，在 Edge 中登录 YouTube 并确认视频能播放。保持账号登录，保存工作后完全退出 Edge。在下载器的「浏览器 Cookie」中选择 Edge，点「检查浏览器」确认后台进程已退出，再重试。</p>
+              <p data-file-text data-i18n="downloaderFirefox">3. 如果仍提示「无法读取 Edge Cookie」，可在 Firefox 普通窗口登录 YouTube，确认能播放后退出 Firefox，再把「浏览器 Cookie」改为 Firefox 重试。如果 YouTube 仍要求验证，本工具暂时无法下载该视频。</p>
+              <h3 data-file-text data-i18n="downloaderMacHelp" style="margin-top:1em">Mac 浏览器授权</h3>
+              <p data-file-text data-i18n="downloaderInstall">在「浏览器 Cookie」中选择已登录 YouTube 的浏览器，点「授权…」→「请求访问」，按系统提示允许后重试。若更新后 Edge 开关反复关闭，在系统设置的「文件与文件夹」中打开下载器详情，仅移除旧的 Edge 授权，再回到下载器重新申请。</p>
+              <h3 data-file-text data-i18n="downloaderBuild" style="margin-top:1em">版本与安装</h3>
+              <p data-file-text data-i18n="downloaderEngine">内置 yt-dlp 2026.12.12 和 FFmpeg。读取 Cookie 失败时，公开链接可单独重试一次，不使用 Cookie。</p>
+              <p data-file-text data-i18n="downloaderAccess">Windows 版已修复粘贴或清空链接时下载选项重影的问题。</p>
               <p data-file-text data-i18n="downloaderMacSigning">Windows 请运行 x64 安装包，已在 Wine 下测试。Mac 请打开 DMG，将应用拖入「应用程序」。Mac 版使用临时签名，未经 Apple 公证。</p>
             </div>
           </div>
